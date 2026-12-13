@@ -67,13 +67,14 @@ SAMPLE_SEED = "12"  # QuantEcon/project-notes#12, the task this inventory serves
 
 FENCE = re.compile(r"[ \t]{0,3}(`{3,}|~{3,})")
 CODE_SPAN = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
+# Pandoc's defaults for markdown and ipynb input take only dollars as maths delimiters:
+# \(...\) and \[...\] need extensions that are off by default, so they are not counted.
 DISPLAY_MATHS = [
     re.compile(r"\$\$.+?\$\$", re.S),
-    re.compile(r"\\\[.+?\\\]", re.S),
-    # Any environment: Jupyter's MathJax typesets a bare \begin{pmatrix} too.
+    # Any environment, read as raw TeX; Pandoc's HTML writer passes a maths environment
+    # to MathJax or KaTeX, and Jupyter's MathJax typesets a bare \begin{pmatrix} too.
     re.compile(r"\\begin\{([A-Za-z]+\*?)\}.*?\\end\{\1\}", re.S),
 ]
-INLINE_PARENS = re.compile(r"\\\(.+?\\\)", re.S)
 # Pandoc's rule for $...$: no space after the opening $, none before the
 # closing $, and no digit straight after it, so "$5 and $10" is not maths.
 INLINE_DOLLAR = re.compile(r"(?<![\\$])\$(?![\s$])(?:\\.|[^$\\])+?(?<!\s)\$(?!\d)")
@@ -89,6 +90,9 @@ JUPYTER_OPENERS = {"$": ("$", "inline"), "$$": ("$$", "display"),
 SCRIPT = re.compile(r"<script\b", re.I)
 IFRAME = re.compile(r"<iframe\b", re.I)
 TAG = re.compile(r"<[a-zA-Z][^<>]*>")
+# An image in markdown loaded from another site: ![...](http...) or <img src="http...">.
+MD_REMOTE_IMAGE = re.compile(
+    r"!\[[^\]]*\]\(\s*<?(?:https?:)?//|<img\b[^>]*\bsrc\s*=\s*[\"']?(?:https?:)?//", re.I)
 ON_ATTR = re.compile(r"[\s\"'/]on[a-z]+\s*=", re.I)
 
 
@@ -122,8 +126,6 @@ def count_maths_pandoc(text):
     for rx in DISPLAY_MATHS:
         text, n = rx.subn(" ", text)
         display += n
-    text, n = INLINE_PARENS.subn(" ", text)
-    inline += n
     paragraphs = []
     for para in re.split(r"\n[ \t]*\n", text):
         para, n = INLINE_DOLLAR.subn(" ", para)
@@ -316,6 +318,7 @@ def inspect_notebook(path):
             row["md_math_display_jupyter"] += display
             for key, n in zip(("md_script", "md_on_attr", "md_iframe"), count_markup(prose)):
                 row[key] += n
+            row["md_images_remote"] += len(MD_REMOTE_IMAGE.findall(prose))
         elif kind == "code":
             row["cells_code"] += 1
             if finder and source.strip():
@@ -325,15 +328,23 @@ def inspect_notebook(path):
                     row["import_regex_cells"] += int(fell_back)
                 imports |= found
             outputs = cell.get("outputs") if isinstance(cell.get("outputs"), list) else []
+            last_stream = None  # name of the previous output if it was a stream
             for out in outputs:
                 otype = out.get("output_type") if isinstance(out, dict) else None
                 row[f"out_{otype}" if otype in OUTPUT_TYPES else "out_other"] += 1
                 if not isinstance(out, dict):
+                    last_stream = None
                     continue
                 if otype == "stream":
                     stream = text_of(out.get("text"))
                     row["out_stream_ansi"] += int("\x1b[" in stream)
                     row["out_stream_long"] += int(len(stream) > LONG_STREAM)
+                    name = out.get("name")
+                    row["out_stream_switches"] += int(
+                        last_stream is not None and name != last_stream)
+                    last_stream = name
+                else:
+                    last_stream = None
                 row["output_bytes"] += len(json.dumps(
                     out, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode())
                 data = out.get("data") if otype in ("execute_result", "display_data") else None
@@ -372,8 +383,9 @@ HEAD = ["index", "parse_status", "nbformat", "language", "language_version",
         "cells_with_tags", "out_stream", "out_execute_result", "out_display_data",
         "out_error", "out_other", "output_bytes_2sf"]
 TAIL = ["out_repr_only", "out_plain_empty", "out_stream_ansi", "out_stream_long",
-        "mime_malformed", "widget_state", "out_script", "out_on_attr", "out_iframe",
-        "md_script", "md_on_attr", "md_iframe", "md_math_inline_jupyter",
+        "out_stream_switches", "mime_malformed", "widget_state", "out_script",
+        "out_on_attr", "out_iframe", "md_script", "md_on_attr", "md_iframe",
+        "md_images_remote", "md_math_inline_jupyter",
         "md_math_display_jupyter", "md_math_inline_pandoc", "md_math_display_pandoc",
         "md_tex_begin_unmatched", "attachments", "import_regex_cells", "imports_withheld",
         "imports"]
@@ -578,13 +590,16 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
         ("`out_plain_empty`", "No HTML, image, LaTeX or markdown; `text/plain` is empty"),
         ("`out_stream_ansi`", "Stream with ANSI escape codes"),
         ("`out_stream_long`", f"Stream over {LONG_STREAM:,} characters"),
+        ("`out_stream_switches`", "Stream next to a stream of the other name (stdout, "
+         "stderr) in the same cell"),
+        ("`md_images_remote`", "Image in a markdown cell loaded from another site"),
     ]
     special_rows = []
     for col, what in special:
         hits = [r["index"] for r in ok if r.get(col.strip("`"))]
         special_rows.append((col, what, sum(r.get(col.strip("`"), 0) for r in ok),
                              len(hits), indices(hits)))
-    out += [table(["Column", "Outputs counted", "Total", "Notebooks", "Indices"],
+    out += [table(["Column", "What is counted", "Total", "Notebooks", "Indices"],
                   special_rows),
             "",
             "## MIME types in outputs",
@@ -628,9 +643,10 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
             "",
             "## Maths in markdown",
             "",
-            "Marker counts by two rules in `inventory.py`: Jupyter's, which is what the "
-            "notebooks' authors saw, and Pandoc's stricter rule for dollars. They are "
-            "estimates, not a parse.",
+            "Marker counts by two rules in `inventory.py`: JupyterLab's, ported, and "
+            "Pandoc's defaults, which take only dollars as delimiters. They are "
+            "estimates, not a parse; S2 judges maths against the Jupyter reference "
+            "rendering (`criteria.md`, section 3).",
             ""]
     maths = [("Inline, Jupyter's rule", "md_math_inline_jupyter"),
              ("Display, Jupyter's rule", "md_math_display_jupyter"),

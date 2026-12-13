@@ -64,12 +64,14 @@ The three largest: index 111 (7.8 MB); index 49 (5.8 MB); index 98 (5.0 MB).
 
 Notebooks with no stored outputs at all: 5 (12, 27, 41, 88, 96). They are rendered without execution, so their pages show code and prose only.
 
-| Column | Outputs counted | Total | Notebooks | Indices |
+| Column | What is counted | Total | Notebooks | Indices |
 |---|---|---|---|---|
 | `out_repr_only` | No HTML, image, LaTeX or markdown; `text/plain` is a one-line repr in angle brackets | 49 | 13 | 2, 7, 9, 14, 28, 44, 48, 49, 57, 99, 101, 102, 111 |
 | `out_plain_empty` | No HTML, image, LaTeX or markdown; `text/plain` is empty | 6 | 1 | 87 |
 | `out_stream_ansi` | Stream with ANSI escape codes | 1366 | 8 | 8, 54, 61, 63, 70, 75, 98, 99 |
 | `out_stream_long` | Stream over 25,000 characters | 2 | 1 | 47 |
+| `out_stream_switches` | Stream next to a stream of the other name (stdout, stderr) in the same cell | 2173 | 16 | 1, 8, 37, 59, 60, 62, 67, 70, 72, 76, 80, 90, 94, 98, 99, 111 |
+| `md_images_remote` | Image in a markdown cell loaded from another site | 28 | 8 | 12, 20, 24, 27, 41, 48, 60, 88 |
 
 ## MIME types in outputs
 
@@ -118,14 +120,14 @@ Malformed MIME keys: 0.
 
 ## Maths in markdown
 
-Marker counts by two rules in `inventory.py`: Jupyter's, which is what the notebooks' authors saw, and Pandoc's stricter rule for dollars. They are estimates, not a parse.
+Marker counts by two rules in `inventory.py`: JupyterLab's, ported, and Pandoc's defaults, which take only dollars as delimiters. They are estimates, not a parse; S2 judges maths against the Jupyter reference rendering (`criteria.md`, section 3).
 
 | Marker | Notebooks with any | Total |
 |---|---|---|
 | Inline, Jupyter's rule | 83 | 4221 |
 | Display, Jupyter's rule | 70 | 752 |
 | Inline, Pandoc's rule | 80 | 3820 |
-| Display, Pandoc's rule | 70 | 775 |
+| Display, Pandoc's rule | 70 | 774 |
 | Unmatched `\begin{` outside maths | 0 | 0 |
 
 Notebooks where Jupyter's rule finds more inline maths than Pandoc's: 22, with 401 more in total. Pandoc rejects a pair with a space inside a dollar, such as `$ x $`; Jupyter typesets it.

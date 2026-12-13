@@ -100,13 +100,15 @@ from ten notebooks.
 | `out_plain_empty` | The same outputs, but with an empty `text/plain`. |
 | `out_stream_ansi` | Stream outputs that contain ANSI escape codes. |
 | `out_stream_long` | Stream outputs over 25,000 characters, the length past which mystmd stores output content in a file of its own. |
+| `out_stream_switches` | Stream outputs that directly follow a stream of the other name (stdout after stderr, or the reverse) in the same cell. |
 | `mime_malformed` | Output data keys that are not a MIME type. |
 | `widget_state` | 1 if the notebook's metadata has a `widgets` entry. |
 | `out_script`, `out_on_attr`, `out_iframe` | In `text/html`, `image/svg+xml` and `text/markdown` outputs: `<script` elements, `on...=` event-handler attributes inside tags, and `<iframe` elements. |
 | `md_script`, `md_on_attr`, `md_iframe` | The same, in markdown cells outside code blocks and code spans. |
-| `md_math_inline_jupyter`, `md_math_display_jupyter` | Inline and display maths as Jupyter finds it: a port of JupyterLab's `removeMath`, which takes `$...$` with or without spaces inside, `$$...$$`, `\\(...\\)`, `\\[...\\]` and any `\begin{...}` environment, within one paragraph. The fault definitions use these. |
-| `md_math_inline_pandoc` | Inline maths outside code by Pandoc's dollar rule (no space inside either dollar, no digit after the closing one), plus `\(...\)`. |
-| `md_math_display_pandoc` | Display maths outside code: `$$...$$`, `\[...\]`, and any `\begin{...}...\end{...}` environment outside dollars, such as a bare `pmatrix` or `cases`. |
+| `md_images_remote` | Images in markdown cells, outside code, loaded from another site: `![...](http...)` or `<img src="http...">`, protocol-relative included. |
+| `md_math_inline_jupyter`, `md_math_display_jupyter` | Inline and display maths as Jupyter finds it: a port of JupyterLab's `removeMath`, which takes `$...$` with or without spaces inside, `$$...$$`, `\\(...\\)`, `\\[...\\]` and any `\begin{...}` environment, within one paragraph. They predict what the Jupyter reference typesets (`criteria.md`, section 3). |
+| `md_math_inline_pandoc` | Inline maths outside code by Pandoc's default rule, which takes only dollars: no space inside either dollar, no digit after the closing one. `\(...\)` is not counted, as Pandoc takes it only with an extension that is off by default for markdown and ipynb input. |
+| `md_math_display_pandoc` | Display maths outside code: `$$...$$`, and any `\begin{...}...\end{...}` environment outside dollars, such as a bare `pmatrix` or `cases`, which Pandoc reads as raw TeX. `\[...\]` is not counted, for the same reason as `\(...\)`. |
 | `md_tex_begin_unmatched` | A `\begin{` left in markdown outside maths, with no matching `\end`. |
 | `attachments` | Cell attachments in markdown cells. |
 | `import_regex_cells` | Python code cells whose imports needed the regular-expression fallback. |

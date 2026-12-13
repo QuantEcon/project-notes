@@ -1,0 +1,41 @@
+## Adversarial review: community, submission and moderation layer
+
+Web checks were done 2026-12-13; the unverified list is at the end.
+
+| # | Decision | Verdict | Strongest objection | Do instead |
+|---|---|---|---|---|
+| 1a | giscus embedded comments | **Change** | The org has disabled Discussions almost everywhere and retired Discourse, so nobody is resourced to moderate hundreds of threads. giscus is thinly maintained: the last commits are May 2026, and before that July 2025. Threads are mapped by pathname, so a slug change orphans them. The hosted giscus app is a third-party dependency in the comment path. | Use Discussions directly, without the embed. The build creates one Discussion per notebook, stores its number in `meta.yml` (stable when URLs change), renders the comments statically, and adds a "Reply on GitHub" link. Export to JSON in the repo nightly, which removes lock-in. giscus can be layered on later with `data-mapping="number"`. |
+| 1b | Reactions as votes, top-voted sort | **Change (drop)** | The old site had a `legacy.score` of about 12 on a good notebook. At that scale a vote ranking is noise, easy to game, and public attributed votes deter junior people. | Drop the vote sorts and vote button. Sort by recent, recently discussed and editor's picks. Show the reaction count only on the page. |
+| 1c | Non-GitHub commenting | **Test** | Central-bank staff and undergraduates often have no GitHub account or cannot use one at work. Nobody knows the share. | Before building, survey the legacy export for the share of users who signed in with Google or Twitter. If it is material, add Hypothes.is as an opt-in layer, which also solves per-cell discussion. Do not self-host Remark42 or Comentario: that is a server again. |
+| 2 | Issue form with attachment, bot opens PR | **Change** | The form schema now has an `upload` element, but its accepted list has no `.ipynb` (only .zip, .gz, .json, .py and similar, 25 MB). General attachments do accept `.ipynb` and `.zip` at 25 MB. Issue-triggered workflows run with a write token and secrets on attacker-controlled text. | Use `upload` with `accept: .zip`, or a textarea drag-drop for `.ipynb`; test both. The workflow accepts only URLs matching `https://github.com/user-attachments/files/…` (public repos serve these without auth), caps size, parses with nbformat, never executes, passes form fields through env vars, and pushes with a minimal token. A serverless upload endpoint is not simpler: it adds secrets and abuse handling. Keep "email a maintainer" for non-GitHub users, but name a mailbox and a response time. |
+| 3a | LLM rates "quality"; pass/borderline/fail | **Change** | An LLM grade on scholarly work is illegitimate to this audience, biased against unusual topics and non-English text, and has no appeal route. It sits oddly with an org that makes humans disclose AI use. | Reduce it to a triage checklist: on-topic, spam or abuse, has prose, licence, secrets or PII, apparent duplicate. Post it as advisory notes with no grade and no "fail" label. Disclose the model and prompt. Appeal by a comment that pings a named maintainer. Decide whether notebook text may be sent to a third-party provider. |
+| 3b | Auto-merge for `known-authors.yml` on LLM pass | **Change (reject)** | The trust boundary is a prompt-injectable model plus one GitHub login. A compromised or bought account can publish arbitrary HTML and JS on the org's domain unattended. The plan also says an author is "added when their first submission is approved", which is a self-growing allow-list. A check needing the API key on fork PRs forces `pull_request_target` or `workflow_run`, the classic secret-leak pattern. Volume does not justify it: the old site had little activity. | Require a human merge for everything; that costs about a minute per notebook. Known authors get a fast lane with one maintainer click and no LLM gate. Add CODEOWNERS on `.github/`, `scripts/`, `known-authors.yml` and `site/`; branch protection; path checks done by deterministic code. Run the LLM via `workflow_run` on an artifact, with no checkout of PR code. |
+| 3c | AI-use disclosure | **Missing** | The plan's `meta.yml` has no AI field, while the sibling project requires one. | Add `ai_level` and `ai_used_for`, and show them on the page. |
+| 4 | Identity, legacy authors, legacy comments | **Change** | Republishing old users' names, comments and notebooks on a new public, permanent Git history without consent is a privacy and copyright risk: no licence was recorded, and Git makes takedown hard. Nothing addresses impersonation or plagiarism. | Notify and wait, for example 60 days. Publish legacy notebooks, but keep archived comments unattributed ("a reader, 2018") unless the person opts in. Keep legacy content in a separate repo or build-time fetch so takedown does not need a history rewrite. Require an "I am an author or have permission" checkbox, optional ORCID, a duplicate-hash check, and a public takedown and dispute policy. |
+| 5 | Community features | **Change order** | Notifying authors is the one feature that creates dialogue, and it is absent. An author who did not open the Discussion never hears about a comment. | Build first: author auto-subscribed or @-mentioned on their notebook's Discussion; RSS for new notebooks and new comments; a version and changelog on update; DOIs; builds-on and replies-to links (cheap, scholarly); maintainer-curated collections, including course reading lists. Defer or drop: discuss-this-cell on giscus (a fragile convention), author activity counts, most-viewed, top-voted. |
+| 6 | Why it faded, and whether the plan addresses it | **Not addressed** | The plan treats the fade as a cost problem. My inference is that it was a supply and incentive problem: no academic credit, no editor, student builders left, no tie to the lectures' traffic. Galleries that last (PyMC examples, Pythia cookbooks, econ-ark REMARK) are editor-curated with CI. Open "upload and vote" galleries decay. | Name an editor. Give credit through a DOI and a citation block. Seed from workshops and courses. Link from the lecture sites. Set a 12-month target, such as 30 new notebooks and 10 with a discussion. |
+
+## Top 5 changes, ranked
+
+1. **Remove auto-merge and the LLM quality grade.** Keep the LLM as advisory triage only; a human merges everything. This removes the largest security and legitimacy risks at negligible cost.
+2. **Treat adoption as the main risk.** Add an owner or editor, DOI credit, a seeding plan and lecture-site integration before any community feature.
+3. **Replace giscus and votes** with build-created Discussions keyed by number, comments rendered statically, a nightly export, and author notification. Drop the vote sorts.
+4. **Make legacy migration consent-first:** content in a separate repo, comments unattributed by default, a published takedown policy.
+5. **Harden submission:** zip via `upload` or drag-drop `.ipynb`, a strict URL allow-list, CODEOWNERS and branch protection, plus AI-disclosure and authorship-attestation fields.
+
+## Verified
+
+- The issue-form `upload` element exists; its accepted list excludes `.ipynb`; the form schema is still labelled public preview.
+- General attachments accept `.ipynb` and `.zip`; the limit is 25 MB for non-media files.
+- Attachments on public repos are readable without authentication.
+- giscus commit cadence is as stated in row 1a.
+- GitHub added a "Low quality" hide option for comments in April 2026.
+- QuantEcon/meta has Discussions enabled.
+
+## Could not verify
+
+- Whether a dragged `.ipynb` works inside an issue-form textarea in practice, and the exact URL shape that upload fields write into the issue body. This needs a live test.
+- Whether the giscus hosted app has had outages or spam incidents in 2026; no reports were found. Its open-issue count is unknown because the API was blocked in this session.
+- Current terms for Hypothes.is free public embedding. Its Via proxy was restricted in February 2026; the embed reportedly still works.
+- Anything about the old site's actual usage: sign-in provider mix, comment and vote volumes, and the reasons it faded. Row 6 is inference.
+- Discussions API rate limits at a few hundred threads. They are very likely fine with one GraphQL query per night, but this was not checked.

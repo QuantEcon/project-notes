@@ -16,9 +16,10 @@ ruling.
   why. Two facts from the workspace bear on the choice. The manual theme already sanitises
   output HTML against JupyterLab's allowlist (`themes/manual/app/outputHtml.server.ts`),
   and the shared search lives in `packages/common`. The manual theme's README asks for
-  mystmd 1.11.0 or later and Node 22.22 or later.
+  mystmd 1.11.0 or later and Node 22.22 or later. MyST has no built-in listing, so its
+  listing is the minimum one defined in section 2, rule 2.
 - **Quarto:** a Quarto website project that renders the `.ipynb` files as they are, with
-  its default notebook rendering, and has one listing page of all notebooks.
+  its default notebook rendering and its built-in listing page of all notebooks.
 - **Corpus A:** the 112 legacy notebooks of `QuantEcon/notebook-gallery` at `22e3922`, as
   counted in [`inventory-summary.md`](inventory-summary.md). All 112 parse.
 - **Corpus B:** 1,000 notebooks made by copying corpus A (section 2, rule 6).
@@ -49,6 +50,12 @@ Nothing is executed in either tool.
    selectors the checker uses to find markdown, outputs and maths. S2 records it with
    exact versions of the tools, Node, Chrome and the theme commit. Every measurement below
    uses that one configuration.
+
+   Each site has at least a listing page and search. Quarto uses its built-in listing and
+   search. MyST uses its theme's built-in search, and for the listing the thinnest page
+   that works: for example, an index page generated before the build with a link to every
+   notebook. The generator counts as W1 work. Criterion C checks only what each tool's
+   settled configuration provides, judged the same way for both.
 3. **No execution.** MyST runs without `--execute`. Quarto has execution turned off in the
    project (`execute: enabled: false`). Both build in an environment with no Jupyter
    kernel installed, so nothing can run. S2 records the commands.
@@ -80,9 +87,10 @@ Nothing is executed in either tool.
 The checker gives each legacy page in corpus A a count for each fault code below.
 Expected counts come from the notebook's JSON, using the rules in `inventory.py` where
 they apply. *Markdown text* means the rendered text of the notebook's markdown cells
-only: no code input, no outputs, no code spans or code blocks. *Output text* is the
-rendered text of its outputs. Both are read after the page's maths engine has finished,
-a wait set per tool on the control notebooks.
+only: no code input, no outputs, no code spans or code blocks, and no rendered maths
+(maths elements are left out with their hidden annotations and assistive MathML).
+*Output text* is the rendered text of its outputs. Both are read after the page's maths
+engine has finished, a wait set per tool on the control notebooks.
 
 **Maths is judged against Jupyter's rule**, because that is how the authors saw their
 notebooks. Jupyter takes some pairs Pandoc does not, such as `$ x $` with spaces inside
@@ -90,22 +98,28 @@ the dollars. A pair that Jupyter typesets and a tool leaves as text is a fault, 
 M3. The inventory's Pandoc-rule columns show where a Pandoc-based tool is likely to
 differ.
 
-**Expected outputs.** Each output in a notebook expects one block on the page, with two
-exceptions. Consecutive streams of the same name in one cell count as one block. An
-output expects nothing when it has no `text/plain`, image or safe HTML fallback and all
-its types are ones the design removes: `application/javascript`, widget views, and other
-JavaScript-library types (Plotly, Bokeh, Vega).
+**Expected outputs.** Each output other than a stream expects one block on the page,
+with one exception. An output expects nothing when all its types are ones the design
+removes (`application/javascript`, widget views, and other JavaScript-library types such
+as Plotly, Bokeh and Vega) and it has no fallback: no `text/plain`, no image, and no
+`text/html` with visible content once scripts are removed.
+
+Streams are checked by their text, not by counting blocks, because a tool may merge
+adjacent streams; in 16 notebooks adjacent streams switch between stdout and stderr,
+2,173 times in all. Each
+stream's text must appear in its cell's output text. Before comparing, ANSI codes are
+removed, carriage-return overwrites are applied, and whitespace is normalised.
 
 | Code | Fault | Detected by |
 |---|---|---|
 | B1 | No page | The build reports an error for the notebook, or produces no page for it. |
 | B2 | Broken page | HTTP error; empty content area; or an uncaught error from the site's own JavaScript on load. |
 | M1 | Raw TeX | Markdown text contains `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by Jupyter's rule. |
-| M2 | Maths error | The maths engine's error marker in the page (KaTeX `.katex-error`; MathJax `merror` or `mjx-merror`), or a maths warning in the build log naming the notebook. |
+| M2 | Maths error | The engine's error rendering in the page. For KaTeX: `.katex-error`. For MathJax: `mjx-merror`, an element with a `data-mjx-error` attribute, or an undefined macro that the `noundefined` extension shows in red. The fixtures fix these markers for the engine versions in use. |
 | M3 | Maths missing | Rendered maths elements in the markdown, plus M1 instances, are fewer than the notebook's maths by Jupyter's rule (`md_math_inline_jupyter` + `md_math_display_jupyter`). |
-| O1 | Output missing | Fewer output blocks than expected outputs. |
+| O1 | Output missing | An expected output other than a stream has no block, or a stream's text is missing from its cell's output text. |
 | O2 | Output broken | An image that does not load (failed request, or zero natural width). Markup shown as text: a literal `<table`, `<div`, `<img` or `<svg` in the output text of an output that carries it as `text/html` or `image/svg+xml`. ANSI escape codes in output text (such as `[0;31m`). A U+FFFD replacement character the notebook does not contain. |
-| O3 | Output downgraded | The output carries an allowed rich type, but its block holds no element of that kind: an image for PNG, JPEG, GIF or SVG; a maths element for `text/latex`; markup beyond preformatted text for `text/markdown`, or for `text/html` that has visible content once scripts are removed. |
+| O3 | Output downgraded | The output carries one or more allowed rich types, but its block holds an element of none of them: an image for PNG, JPEG, GIF or SVG; a maths element for `text/latex`; markup beyond preformatted text for `text/markdown`, or for `text/html` with visible content once scripts are removed. An element of any one of the output's rich types is enough. |
 | O4 | Active content kept | A `<script>`, `on...=` attribute, `javascript:` URL or `<iframe>` inside the notebook's content area (its markdown cells and outputs), in the built page or the data files it loads; or a JavaScript or widget output wired to run. Elements of these kinds in the content area of the plain control page are the tool's own and are not counted. |
 | L1 | Page scrolls sideways | The document is wider than the viewport by more than 1 px. A scroll box inside the page is not a fault. |
 | L2 | Content clipped | An output or display-maths block is wider than its box and its overflow is hidden or clipped, so part of it can neither be seen nor scrolled to. |
@@ -124,9 +138,14 @@ answers, written before any legacy notebook is built and committed with the chec
 (section 2, rule 8). The fixtures use a selector set of their own and include:
 - a clean page;
 - `$x$` and `$ x $` left raw in markdown (two M1);
-- a KaTeX error element (M2);
+- correct and broken maths (an undefined macro, an unbalanced brace) as KaTeX and as
+  MathJax each render it, at the versions in use. Correct maths, hidden annotations
+  included, gives nothing; each broken expression gives M2;
 - an image that fails to load, and ANSI codes in an output (O2 each);
-- an HTML output shown only as preformatted text (O3);
+- an HTML output shown only as preformatted text (O3), and an output carrying both HTML
+  and PNG shown as either one (no O3);
+- streams merged into one block, and streams alternating between stdout and stderr
+  (no O1);
 - a script inside an output (O4);
 - a page wider than the viewport (L1), and a clipped block (L2);
 - TeX inside an HTML output and in a stream, which must give no M1.
@@ -145,7 +164,7 @@ on both tools, and the change is recorded. Thresholds do not move.
 | ID | Criterion | Pass rule (proposals) |
 |---|---|---|
 | R | Faults in maths, outputs and layout | Every notebook gets a page (no B1), and at least 95% of corpus A (107 of 112) is clean. |
-| T | Build time at 1,000 notebooks | Projected clean build time for 1,000 notebooks at most 10 minutes on the recorded machine, with peak memory within a standard GitHub-hosted runner's. |
+| T | Build time at 1,000 notebooks | Projected clean build time for 1,000 notebooks at most 10 minutes on the local machine, limited to four CPUs for both tools, with peak memory within a standard GitHub-hosted runner's. |
 | Z | Output size and file count at 1,000 | At most 100,000 files; no file over 100 MiB. Size feeds P. |
 | P | Fit within GitHub Pages' 1 GB limit | Projected size of the 1,000-notebook site at most 10^9 bytes. |
 | C | Works under a CSP set by meta tag | No violation from the tool's template or runtime, other than one triggered by a notebook's active content, and the functional checks pass, under the reference policy. |
@@ -164,17 +183,23 @@ on both tools, and the change is recorded. Thresholds do not move.
 - **Measured:** wall-clock time of a full build of each corpus, from notebooks to the
   folder that would be deployed, including the listing page and search index. Peak
   memory is recorded too.
-- **How:** remove outputs and caches first (MyST `_build`; Quarto `_site`, `.quarto`,
-  `_freeze`). Time each build with `/usr/bin/time -v`, taking elapsed time and maximum
-  resident set size. Run three times and report the median.
-- **Where:** on a local machine, not a public runner, because legacy builds must not
-  appear in public workflow logs. S2 records the machine's CPU model, core count, memory
-  and operating system. It also says how the machine compares with a standard
-  GitHub-hosted runner as GitHub documents it on the day, because the production build
-  will run there.
-- **Projection:** the 1,000-notebook figure is the larger of the corpus B median and the
-  corpus A median × 1000/112, as for size under Z. A tool that skips work on identical
-  copies therefore gains nothing from them.
+- **How:** install both tools and fetch or build the theme first; no installation or
+  download is timed. Before each run, remove outputs and caches: Quarto's `_site`,
+  `.quarto` and `_freeze`, and what MyST's build writes in `_build`. Deleting MyST's
+  `_build` also removes a downloaded theme (`_build/templates`), so the site points at a
+  theme folder outside `_build`, or the theme is restored before the clock starts. Time
+  each build with `/usr/bin/time -v`, taking elapsed time and maximum resident set size.
+  Run three times and report the median.
+- **Where:** one local machine for both tools, not a public runner, because legacy
+  builds must not appear in public workflow logs. Each build is limited to the same four
+  CPUs (for example with `taskset -c 0-3`), as a standard GitHub-hosted runner for a
+  public repository has, as GitHub documents it on the day. S2 records the CPU model,
+  memory, operating system and the limit. T is judged against this local figure.
+- **Projection:** the 1,000-notebook figure is the larger of the corpus B median and
+  F + (A − F) × 1000/112. A is the corpus A median and F the median for a build of the
+  two control notebooks alone, which holds the fixed cost: start-up, theme bundle,
+  search runtime. Fixed costs are counted once, and the real corpus B figure is used
+  whenever it is larger, so a tool that skips work on identical copies gains nothing.
 - **Why ten minutes:** design section 7 considers an incremental cache only once a
   measured build exceeds ten minutes.
 
@@ -187,9 +212,12 @@ on both tools, and the change is recorded. Thresholds do not move.
   section 6.4), a listing page and a search index. Size is reported with and without the
   `.ipynb` copies.
 - **Projection:** the 1,000-notebook figure is the larger of the corpus B measurement and
-  corpus A × 1000/112. Corpus B's copies are identical, so a tool that stores images
-  under a content hash keeps one file per image across all its copies; copying alone
-  would understate its size and file count.
+  F + (A − F) × 1000/112, as for time under T. F is the same measure for a build of the
+  two control notebooks alone. It holds what every site carries once, such as theme
+  bundles, fonts and the search runtime, so shared assets are counted once. Corpus B's
+  copies are identical, so a tool that stores images under a content hash keeps one file
+  per image across all its copies; copying alone would understate its size and file
+  count.
 - **Why these lines:** 100 MiB is GitHub's limit for one file in a git repository, which
   applies if the site is ever deployed from a branch. The 100,000-file line (100 per
   notebook) is a pass rule proposed to keep deploying and checking out the built site
@@ -251,13 +279,15 @@ How the test is done:
      shows carrying script, widget or JavaScript output.
 
    The policy carries no `'report-sample'`, so violation reports hold no notebook text.
-6. With the policy in place, four functional checks must pass: maths renders on the
-   plain control (no M1 or M2), links between pages work, search finds the control
-   notebook, and the listing shows every notebook.
+6. With the policy in place, four functional checks apply: maths renders on the
+   plain control (no M1 or M2), links between pages work, the listing of rule 2 links
+   every notebook, and search finds the plain control. A tool whose settled
+   configuration has no search skips the search check, and search counts in full under
+   W3.
 
-- **Pass:** no *tool* violation on any page tested, and all four functional checks pass,
-  under the reference policy unchanged. A tool violation on a baseline page is always a
-  *tool* violation, never one triggered by content.
+- **Pass:** no *tool* violation on any page tested, and every functional check that
+  applies passes, under the reference policy unchanged. A tool violation on a baseline
+  page is always a *tool* violation, never one triggered by content.
 - **Allowed, and costed under W7:** per-page hashes (`'sha256-...'`) in `script-src` for
   the tool's own inline scripts, written into each page's tag by the post-build script;
   and self-hosting, by configuration, an asset the tool would load from another origin.
@@ -283,6 +313,8 @@ These are the parts of the first release's site that the tool does not draw by i
 | W5 | Notebook header: title, authors, level, topics, licence, dates, download and Colab buttons, from `meta.yml`. |
 | W6 | Render-time sanitising (design, section 7), and fixes for any fault codes under R that need theme or template work. |
 | W7 | The CSP work found under C. |
+
+For MyST, the listing generator of section 2, rule 2 is part of W1.
 
 S2 estimates W1–W5 for both tools from each tool's documentation and its build of the
 control notebooks only. It commits the estimates before it builds any legacy notebook
@@ -357,11 +389,11 @@ Each of these is a choice made here, open to the owner's change before S2 begins
 3. R: layout checked at 1280 × 800 and 390 × 844.
 4. R: maths judged against Jupyter's rule, so a pair Jupyter typesets and a tool leaves
    raw is a fault.
-5. T: at most 10 minutes for 1,000 notebooks, projected as for size, measured on a
-   local machine and set against a standard GitHub-hosted runner.
+5. T: at most 10 minutes for 1,000 notebooks, projected as for size, measured on one
+   local machine limited to four CPUs for both tools.
 6. Z: at most 100,000 files at 1,000 notebooks, and no file over 100 MiB.
-7. P: 1 GB read as 10^9 bytes, and the projection taken as the larger of the measured
-   and the linear figure.
+7. P: 1 GB read as 10^9 bytes; the projection is the larger of the corpus B figure and
+   the control-only build plus the legacy increment scaled to 1,000.
 8. C: the reference policy, especially `style-src 'unsafe-inline'` (maths output and
    HTML tables commonly use inline styles) and `img-src https:` (images linked from
    other sites still load); per-page hashes are allowed for the tool's own inline

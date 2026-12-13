@@ -38,7 +38,8 @@ python3 -I research/2026-12-13-renderer-comparison/inventory.py \
 
 The script needs Python 3.8 or later; it was run with Python 3.13. With the map present,
 two runs gave byte-identical files. The script prints nothing about a notebook but its
-index.
+index: an unreadable or unparsable notebook is reported by index, and an unexpected
+error only by its type and the line in the script, never with a traceback.
 
 **Indices and the private map.** Each notebook's index, from 1 to 112, comes from a
 random permutation made with Python's `secrets` module. The permutation is stored only in
@@ -46,17 +47,24 @@ the private map from index to path. If the file named by `--map` exists, the scr
 reads it and reproduces the committed files exactly. If it does not, the script makes a
 new permutation and writes it there, so anyone without the map gets the same counts under
 different indices. Legacy filenames are `author-title.ipynb`, so the map never enters a
-repository. The script refuses a map path inside the output folder, or inside the git
-repository that holds the script or the output. The map belongs to whoever ran S1; S2
+repository. The script refuses a map path inside the output folder or the gallery
+checkout, or inside the git repository that holds the script, the output or the
+gallery. The map belongs to whoever ran S1; S2
 needs it to name its inputs by index.
 
-**What this protects, and what it does not.** Neither the order of indices nor an exact
-size now leads back to a filename in the public gallery. Before, consecutive indices
-followed sorted filenames, and so grouped each author's notebooks. Sizes are written to
-two significant figures. The largest notebooks can still be picked out by size, as the
-task's own check ("open the three largest") requires. Someone who recomputes every count
-in `inventory.csv` from the public gallery could still match many rows to files. The
-scheme keeps names out of this repository; it does not make the notebooks anonymous.
+**What this protects, and what it does not.** The random indices and rounded sizes only
+stop a reader from matching rows to files by eye or by sort order. Before, consecutive
+indices followed sorted filenames, and so grouped each author's notebooks. They do not
+stop matching by computation. Anyone can run `inventory.py` on the public gallery without
+the map and join its rows to these on the counts. A reviewer who did so matched 106 of
+the 112 rows to exactly one file, all correctly; only the two duplicate pairs and one
+other pair stayed ambiguous. The code and markdown cell counts alone single out 100
+rows. Anyone can therefore match most rows, and S2's results by index, to filenames and
+so to authors. The largest notebooks can also be picked out by size, as the task's own
+check ("open the three largest") requires. The scheme keeps names out of this
+repository's text; it does not make the notebooks anonymous. Keeping the per-notebook
+rows private and committing only aggregates is the alternative, and the owner's to
+choose.
 
 **What it reads.** Each file is parsed as JSON. From notebook metadata it reads only
 `kernelspec`, `language_info` and whether `widgets` is present, so author and title

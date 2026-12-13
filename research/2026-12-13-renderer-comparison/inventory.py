@@ -36,6 +36,7 @@ import secrets
 import statistics
 import subprocess
 import sys
+import traceback
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -263,12 +264,15 @@ def language(metadata):
 
 def inspect_notebook(path):
     """(row, file hash, cells hash) for one notebook. Hashes never leave this script."""
-    raw = path.read_bytes()
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return {"file_bytes": 0, "parse_status": "unreadable"}, None, None
     row = Counter(file_bytes=len(raw))
     file_hash = hashlib.sha256(raw).hexdigest()
     try:
         nb = json.loads(raw)
-    except ValueError:  # includes JSON and Unicode decoding errors
+    except (ValueError, RecursionError):  # JSON and Unicode errors; nesting too deep
         return {**row, "parse_status": "invalid-json"}, file_hash, None
     if not isinstance(nb, dict) or not isinstance(nb.get("cells"), list):
         return {**row, "parse_status": "not-a-notebook"}, file_hash, None
@@ -656,11 +660,12 @@ def repo_root(start):
     return None
 
 
-def check_map_path(map_path, outdir):
-    """Refuse a map path inside this repository, the output's repository or the output."""
+def check_map_path(map_path, outdir, gallery):
+    """Refuse a map path inside the output, the gallery checkout, or the git repository
+    holding this script, the output or the gallery."""
     target = map_path.resolve()
-    forbidden = {outdir.resolve()}
-    for start in (Path(__file__).resolve().parent, outdir.resolve()):
+    forbidden = {outdir.resolve(), gallery.resolve()}
+    for start in (Path(__file__).resolve().parent, outdir.resolve(), gallery.resolve()):
         if (root := repo_root(start)) is not None:
             forbidden.add(root)
     for place in sorted(forbidden):
@@ -720,7 +725,7 @@ def main():
                         help="private index-to-path CSV, read if it exists and made if not; "
                              "must be outside this repository")
     args = parser.parse_args()
-    check_map_path(args.map, args.outdir)
+    check_map_path(args.map, args.outdir, args.gallery)
 
     skip = {".git", ".ipynb_checkpoints"}
     paths = {p.relative_to(args.gallery).as_posix(): p for p in args.gallery.rglob("*.ipynb")
@@ -733,11 +738,15 @@ def main():
     for index, rel in sorted((i, rel) for rel, i in mapping.items()):
         path = paths[rel]
         stems[index] = path.stem
-        row, file_hash, cells_hash = inspect_notebook(path)
+        try:
+            row, file_hash, cells_hash = inspect_notebook(path)
+        except Exception:  # reported by index below; a traceback could name the file
+            row, file_hash, cells_hash = {"file_bytes": 0, "parse_status": "error"}, None, None
         row["index"] = index
         row.setdefault("mimes", Counter())
         rows.append(row)
-        by_file.setdefault(file_hash, []).append(index)
+        if file_hash:
+            by_file.setdefault(file_hash, []).append(index)
         if cells_hash:
             by_cells.setdefault(cells_hash, []).append(index)
         if row["parse_status"] != "ok":
@@ -763,4 +772,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:  # no message or traceback: either could name a notebook
+        lines = [f.lineno for f in traceback.extract_tb(error.__traceback__)
+                 if f.filename == __file__]
+        sys.exit(f"inventory.py: stopped by {type(error).__name__} at line "
+                 f"{lines[-1] if lines else '?'}; details are withheld because they could "
+                 "name a notebook")

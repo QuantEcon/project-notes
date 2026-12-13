@@ -9,8 +9,8 @@ The criteria and the inventory were committed before any notebook was rendered w
 either tool. The criteria are the rules S2 follows. A change before S2 starts is a commit
 to `criteria.md` that states its reason; a change after S2 starts is recorded as a
 deviation in the results. S2's results go in this folder too, in new files, as
-`criteria.md` section 2 sets out. This folder is a dated record: it is not a plan and
-not instructions.
+`criteria.md` section 2 sets out. This folder is a dated research record, not a status
+log.
 
 ## Files
 
@@ -123,10 +123,11 @@ Maths markers are estimates for comparing expected and rendered maths, not a ful
   MATLAB 10, R 3. MATLAB has no place in the design's language list except `other`.
 - 62.6 MB in total. The largest is 7.8 MB and none is over the design's 10 MB limit. The
   three largest are indices 111, 49 and 98.
-- 21 notebooks carry script, widget or JavaScript output: 7 have `<script>` in HTML,
-  SVG or markdown outputs, 8 `application/javascript` outputs, 3 widget views and 10
-  Plotly, Bokeh or Vega outputs. One has widget state in its metadata. No markdown cell
-  has script, handlers or iframes.
+- 21 notebooks carry script, widget or JavaScript output. Of these, 7 have `<script>`
+  in HTML, SVG or markdown outputs (index 49's Bokeh charts are saved only as such
+  HTML), 8 have `application/javascript` outputs, 3 have widget views, and 10 have an
+  output with a Plotly, Bokeh or Vega MIME type. One has widget state in its metadata.
+  No markdown cell has script, handlers or iframes.
 - 13 notebooks have outputs whose only content to show is a one-line repr, 49 in all;
   8 have streams with ANSI colour codes; one has streams over 25,000 characters.
 - By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 22

@@ -630,7 +630,8 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
         ("Widget view output",
          lambda r: r["mimes"].get("application/vnd.jupyter.widget-view+json")),
         ("Widget state in notebook metadata", lambda r: r.get("widget_state")),
-        ("Plotly, Bokeh, Vega or other JavaScript-library output",
+        ("Plotly, Bokeh, Vega or other JavaScript-library MIME type (a chart saved only "
+         "as HTML with a `<script>` is counted under `<script` above)",
          lambda r: any(needs_js(m) and m != "application/javascript"
                        and "widget-view" not in m for m in r["mimes"])),
         ("Any of the above", active),

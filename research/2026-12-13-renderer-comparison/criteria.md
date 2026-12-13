@@ -42,7 +42,8 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
    It contains:
    - a heading;
    - inline and display maths: `$x$`, `$ x $`, `$$...$$`, and a bare `\begin{align}` and
-     `\begin{pmatrix}`;
+     `\begin{pmatrix}`; and a broken-maths cell, with an undefined macro and an
+     unbalanced brace;
    - stdout and stderr streams, one with ANSI colour codes (as in 8 legacy notebooks), and
      a stream over 25,000 characters (as in index 47; mystmd stores longer output content
      in a file of its own, which the manual theme loads in the browser);
@@ -52,29 +53,33 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
    - an error with an ANSI-coloured traceback;
    - a word to search for.
 
-   The *active control* is the plain control plus four outputs:
+   The *active control* is the plain control plus five outputs:
    - an HTML output with a `<script>` and an `onclick` attribute;
    - an `application/javascript` output whose `text/plain` fallback is a one-line repr;
    - a widget output with a `text/plain` fallback that is not a repr;
    - a Plotly figure as Plotly's notebook renderer saves it, with
-     `application/vnd.plotly.v1+json` and a `text/html` loader (Plotly, Bokeh or Vega
-     output is in 10 legacy notebooks).
+     `application/vnd.plotly.v1+json` and a `text/html` loader (10 legacy notebooks
+     carry a Plotly, Bokeh or Vega MIME type);
+   - a chart saved only as `text/html` that a `<script>` draws, with no static content
+     (as index 49 has 11 Bokeh plots).
 
    Each tool's configuration is settled before any legacy notebook is rendered, on a
    *settling site* of 112 notebooks: the two controls and 110 copies of them, so that a
    listing that splits into pages at corpus A's size does so here too. What is settled:
-   theme, settings, maths method, any post-build step, and the page selectors the
-   checker uses to find markdown, outputs and maths, on each tool's pages and on the
-   reference's. S2 records it with exact versions of the tools, nbconvert, Node, Chrome
-   and the theme commit. Every measurement below uses that one configuration.
+   theme, settings, maths method, any post-build step; and, for each tool's pages and
+   the reference's, the selectors the checker uses to find markdown, outputs and maths,
+   the elements that show a maths error (from the broken-maths cell), and the wait
+   before a page is read. S2 records it with exact versions of the tools, nbconvert,
+   Node, Chrome and the theme commit. Every measurement below uses that one
+   configuration.
 
    Each site has a listing page and search, and one rule covers both tools. Search is
    the tool's built-in search: Quarto's, and for MyST the shared search of the theme
    workspace (`packages/common`), so the MyST theme S2 picks must include it. The listing
    is Quarto's built-in listing page. MyST has none, so its listing is the thinnest page
    that works: for example, an index page generated before the build with a link to every
-   notebook. The generator counts as W1 work. Criterion C checks the listing and search
-   on both sites in the same way.
+   notebook. The generator counts as W1 work. Without the policy, the settled listing
+   reaches every notebook and search finds the plain control, on both sites.
 3. **No execution.** MyST and nbconvert run without `--execute`. Quarto has execution
    turned off in the project (`execute: enabled: false`). All three run in an environment
    with no Jupyter kernel installed, so nothing can run. S2 records the commands.
@@ -91,7 +96,8 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
 6. **Corpus B.** Copy *k*, for *k* from 1 to 1,000, is a byte-for-byte copy of legacy
    notebook ((*k* − 1) mod 112) + 1, saved as `c0001.ipynb` to `c1000.ipynb`.
 7. **Same inputs, same checker.** One checker script, driving headless Chrome, runs on
-   both tools' output and on the reference. Only the selectors fixed in rule 2 differ.
+   both tools' output and on the reference. Only the selectors, error elements and wait
+   fixed in rule 2 differ.
 8. **Commit order.** Before it builds any legacy notebook, S2 commits these to this
    folder:
    - the two control notebooks;
@@ -113,17 +119,20 @@ between a code cell and either end of the page. *Output text* is the rendered te
 code cell's outputs. Text is compared after removing ANSI codes, applying
 carriage-return overwrites and normalising whitespace, on both sides. Pages are read
 once the maths engine has finished and outputs fetched after load are in place, a wait
-set per renderer on the settling site.
+set per renderer on the settling site (rule 2).
 
 **The Jupyter reference.** Where a rule compares a page with what Jupyter shows, it
 compares it with the reference page of the same notebook (section 1), read by the same
-checker. A fault is counted only where the reference shows something the tool's page
-does not, or where the tool's page shows as raw text what the reference renders. This
-covers error text, literal markdown markers, maths typeset or not, which type of an
-output is shown, and images. The reference's maths engine is served locally so that it
-runs offline. Two things are not taken from the reference: what its scripts draw for an
-output the design removes (judged by its static fallback, below), and the repr-only
-exception of proposal 5. If a notebook's reference page fails and S2 cannot fix the
+checker. The reference page is loaded offline under a policy that lets only its locally
+served maths engine run, so no notebook script runs and nothing depends on the network.
+A fault is counted only where the reference shows something the tool's page does not,
+or where the tool's page shows as raw text what the reference renders. This covers
+error text, literal markdown markers, maths typeset or not, which type of an output is
+shown, and images. Outputs the design removes are judged by their static fallback
+(below), and repr-only outputs by proposal 5. The checker pairs code cells on the two
+pages in order, after setting aside on both any code cell with empty source and no
+outputs, which a tool may drop; markdown runs are bounded by the paired cells. If a
+notebook's reference page fails and S2 cannot fix the
 reference build, the notebook is left out of R for both tools and listed; R's line stays
 at 95% of the notebooks judged.
 
@@ -147,12 +156,14 @@ reference shows of it. A wrapper element alone never counts as showing anything.
   element and no text matches nothing.
 - *Plain output:* one the reference shows as preformatted text only. Its text appears in
   its cell's output text.
-- *Output the design removes:* one carrying `application/javascript`, a widget view, or
-  a JavaScript-library type such as Plotly, Bokeh or Vega. Its *static fallback* is its
-  non-empty `text/plain`, image, `text/latex`, `text/markdown`, or `text/html` with
-  visible content once scripts are removed. It is judged as a rich or plain output by
-  that fallback, and expects nothing if it has none. A chart the site draws with its own
-  code from one of the output's JavaScript-library types also counts as showing it.
+- *Output the design removes:* one carrying `application/javascript`, a widget view, a
+  JavaScript-library type such as Plotly, Bokeh or Vega, or markup with a `<script>` or
+  an `on...=` attribute. Its *static fallback* is what is left of its other types once
+  scripts and handlers are removed: a non-empty `text/plain`, an image, `text/latex`, or
+  markup with visible content. It is judged as a rich or plain output by that fallback,
+  and expects nothing if it has none, as for index 49's script-drawn Bokeh charts. A
+  chart the site draws with its own code from one of the output's JavaScript-library
+  types also counts as showing it.
 - *Nothing expected:* an output the reference shows as empty, such as an empty
   `text/plain` (`out_plain_empty`: 6 outputs, all in index 87).
 - *Not judged:* an output whose only content to show is a `text/plain` of one line in
@@ -164,9 +175,9 @@ reference shows of it. A wrapper element alone never counts as showing anything.
 | Code | Fault | Detected by |
 |---|---|---|
 | B1 | No page | The deployable folder has no page for the notebook, or the build exits non-zero, which gives every notebook B1. Errors and warnings in the build log are counted per notebook by script and reported apart from R. |
-| B2 | Broken page | HTTP error; empty content area; or an uncaught error from the site's own JavaScript on load. |
+| B2 | Broken page | HTTP error; empty content area; code cells that do not pair with the reference's; or an uncaught error from the site's own JavaScript on load. |
 | M1 | Raw TeX | In a markdown run, the tool's markdown text holds more raw TeX than the reference's: `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by Jupyter's rule. |
-| M2 | Maths error | The engine's error rendering, beyond any the reference shows in the same markdown run. For KaTeX: `.katex-error`. For MathJax: `mjx-merror`, an element with a `data-mjx-error` attribute, or an undefined macro that the `noundefined` extension shows in red. The fixtures fix these markers for the engine versions in use. |
+| M2 | Maths error | An element that shows a maths error on the tool's page, beyond any error the reference shows in the same markdown run. Which elements these are is settled per renderer on the plain control's broken-maths cell (rule 2): for example KaTeX's `.katex-error`, MathJax's `mjx-merror`, or a theme's own fallback. They count as maths, not markdown text. |
 | M3 | Maths missing | In a markdown run, the tool's rendered maths elements plus M1 instances are fewer than the reference's rendered maths elements. One M3 per run that falls short. |
 | O1 | Output missing | An output's expected text is not in its cell's output text, or a rich output matches no block. |
 | O2 | Output broken | An image in an output or a markdown cell that does not load (failed request, or zero natural width) where the reference's loads. Markup shown as text: a literal `<table`, `<div`, `<img` or `<svg` in the output text of an output the reference shows as markup. ANSI escape codes in output text (such as `[0;31m`). A U+FFFD replacement character the reference does not show. Remote images in markdown (`md_images_remote`: 28 in 8 notebooks) are recorded but not judged, so that R does not depend on the network. |
@@ -193,9 +204,10 @@ fixtures use a selector set of their own. They include:
 - a clean page;
 - `$x$` and `$ x $` left raw in markdown where the reference typesets them (two M1), and
   maths left raw on both pages (no M1);
-- correct and broken maths (an undefined macro, an unbalanced brace) as KaTeX and as
-  MathJax each render it, at the versions in use. Correct maths, hidden annotations
-  included, gives nothing; each broken expression gives M2;
+- the plain control's correct and broken maths as each tool and the reference render
+  it, at the versions in use. Correct maths, hidden annotations included, gives nothing;
+  each broken expression gives M2 where the reference shows no error for it, and
+  nothing where it does;
 - an image that fails to load (O2), the same image failing on the reference too (no
   O2), and ANSI codes in an output (O2);
 - an HTML output shown only as preformatted text (O3), and an output carrying both HTML
@@ -211,6 +223,8 @@ fixtures use a selector set of their own. They include:
   not O1);
 - maths missing, neither rendered nor raw, from two markdown cells with no code cell
   between them, on a page that does not wrap markdown cells (one M3);
+- a tool page that drops an empty code cell between two markdown cells (no fault, and
+  the cells around it still pair);
 - a literal `** **` and a link whose target has spaces, literal on the reference too (no
   L4), and a `**` pair literal on the tool's page but bold on the reference (L4);
 - a script inside an output (O4);
@@ -232,7 +246,7 @@ on both tools, and the change is recorded. Thresholds do not move.
 | ID | Criterion | Pass rule (proposals) |
 |---|---|---|
 | R | Faults in maths, outputs and layout | Every notebook gets a page (no B1), and at least 95% of the 110 distinct notebooks of corpus A (105 of 110) are clean. |
-| T | Build time at 1,000 notebooks | Projected clean build time for 1,000 notebooks at most 10 minutes on the local machine, limited to four CPUs for both tools, with peak memory within a standard GitHub-hosted runner's. |
+| T | Build time at 1,000 notebooks | Projected clean build time for 1,000 notebooks at most 10 minutes on the local machine, limited to four CPUs for both tools, and peak memory of the corpus B build at most 16 GB. |
 | Z | Output size and file count at 1,000 | At most 100,000 files; no file over 100 MiB. Size feeds P. |
 | P | Fit within GitHub Pages' 1 GB limit | Projected size of the 1,000-notebook site at most 10^9 bytes. |
 | C | Works under a CSP set by meta tag | No violation from the tool's template or runtime, other than one triggered by a notebook's active content, and the functional checks pass, under the reference policy. |
@@ -257,8 +271,10 @@ on both tools, and the change is recorded. Thresholds do not move.
 ### T. Build time
 
 - **Measured:** wall-clock time of a full build of each corpus, from notebooks to the
-  folder that would be deployed, including the listing page and search index. Peak
-  memory is recorded too.
+  folder that would be deployed, including the listing page and search index, and peak
+  memory. The memory line applies to the highest peak of the three corpus B runs, as
+  measured, not projected: 16 GB, the memory of a standard GitHub-hosted runner for a
+  public repository when this was written. S2 records GitHub's figure on the day.
 - **How:** install both tools and fetch or build the theme first; no installation or
   download is timed. Before each run, remove outputs and caches: Quarto's `_site`,
   `.quarto` and `_freeze`, and what MyST's build writes in `_build`. Deleting MyST's
@@ -359,17 +375,19 @@ How the test is done:
      shows carrying script, widget or JavaScript output.
 
    The policy carries no `'report-sample'`, so violation reports hold no notebook text.
-6. With the policy in place, four functional checks apply: maths renders on the
-   plain control (no M1 or M2), links between pages work, the listing of rule 2,
-   followed through its own page controls, reaches every notebook on the site, and
-   search finds the plain control. All four apply to both tools; a site whose search
-   does not work fails the search check.
+6. Four functional checks compare each tool's site under the policy with the same
+   site without it: the maths elements and maths errors on the plain control; links
+   between pages; the notebooks reached through the listing of rule 2, followed through
+   its own page controls; and the results of a search for the plain control's word. A
+   check fails only where the policy breaks something that works without it; faults
+   present without the policy belong to R or rule 2, not to C.
 
-- **Pass:** no *tool* violation on any page tested, and every functional check that
-  applies passes, under the reference policy unchanged. A tool violation on a baseline
+- **Pass:** no *tool* violation on any page tested, and every functional check passes,
+  under the reference policy unchanged. A tool violation on a baseline
   page is always a *tool* violation, never one triggered by content.
 - **Allowed, and costed under W7:** per-page hashes (`'sha256-...'`) in `script-src` for
-  the tool's own inline scripts, written into each page's tag by the post-build script;
+  the tool's own inline scripts outside the notebook's content area, written into each
+  page's tag by the post-build script (nothing inside the content area is hashed);
   and self-hosting, by configuration, an asset the tool would load from another origin.
   Hashes are not allowed in `style-src`: a hash or nonce there makes browsers ignore the
   `'unsafe-inline'` the reference policy relies on.
@@ -377,7 +395,8 @@ How the test is done:
   a nonce, or another origin in `script-src`, `style-src`, `font-src` or `connect-src`.
 - **Notebook violations, and tool violations triggered by content,** are reported per
   page. They do not fail the tool. They show what the sanitiser must remove (W6). A
-  fallback they leave unshown is O5; any other fault they cause counts under R.
+  fallback they leave unshown is O5. What a script would draw is never expected
+  (section 3), so a blocked script causes no other fault.
 
 ### W. Work for the gallery, search and discussion panel
 
@@ -479,7 +498,8 @@ by a commit to this file that states the reason.
    such outputs out, as the manual theme does, would then have an O1 fault in each of
    the 13 notebooks that carry one.
 6. T: at most 10 minutes for 1,000 notebooks, projected as for size, measured on one
-   local machine limited to four CPUs for both tools.
+   local machine limited to four CPUs for both tools; corpus B's peak memory at most
+   16 GB.
 7. Z: at most 100,000 files at 1,000 notebooks, and no file over 100 MiB.
 8. P: 1 GB read as 10^9 bytes; the projection is the larger of the corpus B figure and
    the control-only build plus the legacy increment scaled to 1,000.

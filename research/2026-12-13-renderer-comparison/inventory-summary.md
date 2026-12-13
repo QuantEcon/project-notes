@@ -115,7 +115,7 @@ Malformed MIME keys: 0.
 | `application/javascript` output | 8 | 7, 14, 25, 49, 57, 64, 87, 111 |
 | Widget view output | 3 | 10, 49, 78 |
 | Widget state in notebook metadata | 1 | 49 |
-| Plotly, Bokeh, Vega or other JavaScript-library output | 10 | 8, 13, 25, 50, 62, 64, 86, 91, 98, 111 |
+| Plotly, Bokeh, Vega or other JavaScript-library MIME type (a chart saved only as HTML with a `<script>` is counted under `<script` above) | 10 | 8, 13, 25, 50, 62, 64, 86, 91, 98, 111 |
 | Any of the above | 21 | 7, 8, 10, 13, 14, 25, 38, 49, 50, 57, 62, 64, 65, 78, 86, 87, 91, 98, 105, 110, 111 |
 
 ## Maths in markdown

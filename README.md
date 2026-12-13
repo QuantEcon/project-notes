@@ -1,13 +1,29 @@
-# QuantEcon Notes
+# project-notes
 
-A gallery for sharing and discussing Jupyter notebooks in computational economics.
+Planning home for the rebuild of **QuantEcon Notes**: a public gallery where anyone,
+from a high-school student to a researcher, can share a Jupyter notebook on economics
+and discuss it.
 
-This repository is the home of the rebuilt [QuantEcon Notes](https://notes.quantecon.org), replacing the
-server-based [Bookshelf](https://github.com/QuantEcon/Bookshelf) application with a static site built by
-GitHub Actions.
+This repository holds the plan and the reasoning. It holds no production code. The site
+and its content will live in `QuantEcon/notes`, created when building starts.
 
-**Status:** planning. Nothing here is live yet.
+## Where things are
 
-- [docs/PLAN.md](docs/PLAN.md): the project plan, covering architecture, phases, open decisions and risks.
+| What | Where |
+|---|---|
+| The plan, its order and its state | The project tracker, [issue 29](https://github.com/QuantEcon/project-notes/issues/29), and its sub-issues |
+| What is being built, and why | [`docs/design.md`](docs/design.md) |
+| Evidence: what was reviewed and found | [`research/`](research/), one dated folder per review |
+| Ideas not yet scheduled | Issues with no parent, labelled `enhancement` |
 
-Design discussion happens in this repository's issues.
+## Background
+
+The first version of Notes ([QuantEcon/Bookshelf](https://github.com/QuantEcon/Bookshelf))
+ran from 2017 and was switched off in February 2025. Its notebooks are kept in
+[QuantEcon/notebook-gallery](https://github.com/QuantEcon/notebook-gallery). The original
+proposal for this rebuild is QuantEcon/meta#345.
+
+## Working here
+
+This repository follows QuantEcon's standards for project tracking (QEP-6), repository
+naming (QEP-3), labels (QEP-2) and AI use (QEP-5). See [`AGENTS.md`](AGENTS.md).

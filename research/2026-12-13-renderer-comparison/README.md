@@ -6,8 +6,9 @@ and Quarto, and a static inventory of the legacy notebooks. The owner's decision
 QuantEcon/project-notes#43.
 
 The criteria and the inventory were committed before any notebook was rendered with
-either tool. S2's renderings and results go in a dated folder of their own. This folder
-is frozen: it is not a plan and not instructions.
+either tool. S2's results go in this folder too, in new files, as `criteria.md` section 2
+sets out; the files committed in S1 are not changed after. This folder is a dated
+record: it is not a plan and not instructions.
 
 ## Files
 
@@ -32,17 +33,30 @@ is frozen: it is not a plan and not instructions.
 git -C path/to/notebook-gallery checkout 22e3922ebe475f39a99a1df9bb953f42722eeaa1
 python3 -I research/2026-12-13-renderer-comparison/inventory.py \
     path/to/notebook-gallery research/2026-12-13-renderer-comparison \
-    --map-out /a/path/outside/this/repository/notebook-index-map.csv
+    --map /a/path/outside/this/repository/notebook-index-map.csv
 ```
 
-The script needs Python 3.8 or later; it was run with Python 3.13. Two runs gave
-byte-identical files. The script prints nothing about a notebook but its index.
+The script needs Python 3.8 or later; it was run with Python 3.13. With the map present,
+two runs gave byte-identical files. The script prints nothing about a notebook but its
+index.
 
-**Indices and the private map.** Indices run from 1 to 112 in the order of the
-notebooks' paths relative to the gallery, sorted as strings. `--map-out` receives the
-map from index to path. Legacy filenames are `author-title.ipynb`, so the map stays out
-of this repository: the script refuses a map path inside the output folder or inside the
-git repository that holds the script or the output.
+**Indices and the private map.** Each notebook's index, from 1 to 112, comes from a
+random permutation made with Python's `secrets` module. The permutation is stored only in
+the private map from index to path. If the file named by `--map` exists, the script
+reads it and reproduces the committed files exactly. If it does not, the script makes a
+new permutation and writes it there, so anyone without the map gets the same counts under
+different indices. Legacy filenames are `author-title.ipynb`, so the map never enters a
+repository. The script refuses a map path inside the output folder, or inside the git
+repository that holds the script or the output. The map belongs to whoever ran S1; S2
+needs it to name its inputs by index.
+
+**What this protects, and what it does not.** Neither the order of indices nor an exact
+size now leads back to a filename in the public gallery. Before, consecutive indices
+followed sorted filenames, and so grouped each author's notebooks. Sizes are written to
+two significant figures. The largest notebooks can still be picked out by size, as the
+task's own check ("open the three largest") requires. Someone who recomputes every count
+in `inventory.csv` from the public gallery could still match many rows to files. The
+scheme keeps names out of this repository; it does not make the notebooks anonymous.
 
 **What it reads.** Each file is parsed as JSON. From notebook metadata it reads only
 `kernelspec`, `language_info` and whether `widgets` is present, so author and title
@@ -66,19 +80,20 @@ from ten notebooks.
 | `parse_status` | `ok`, `invalid-json`, `not-a-notebook` or `unsupported-nbformat` (anything but nbformat 4). |
 | `nbformat` | Format version, major.minor. |
 | `language`, `language_version` | Kernel language from `language_info.name`, else `kernelspec.language`, lower case (`python3` is read as `python`); version as major.minor. |
-| `file_bytes` | File size in bytes. |
+| `file_bytes_2sf` | File size in bytes, to two significant figures. |
 | `cells_code`, `cells_markdown`, `cells_raw`, `cells_other` | Cells by type. |
 | `cells_with_tags` | Cells with a non-empty `tags` list in their metadata. |
 | `out_stream`, `out_execute_result`, `out_display_data`, `out_error`, `out_other` | Outputs by output type. |
-| `output_bytes` | Size of all outputs, serialised as compact JSON. |
+| `output_bytes_2sf` | Size of all outputs, serialised as compact JSON, to two significant figures. |
 | `text/plain` ... `application/vnd.vegalite.v3+json` | For each MIME type, the number of `execute_result` and `display_data` outputs carrying it. Eighteen types always have a column; any other type found gets one too. |
 | `mime_malformed` | Output data keys that are not a MIME type. |
 | `widget_state` | 1 if the notebook's metadata has a `widgets` entry. |
 | `out_script`, `out_on_attr`, `out_iframe` | In `text/html`, `image/svg+xml` and `text/markdown` outputs: `<script` elements, `on...=` event-handler attributes inside tags, and `<iframe` elements. |
 | `md_script`, `md_on_attr`, `md_iframe` | The same, in markdown cells outside code blocks and code spans. |
-| `md_math_inline` | Inline maths markers in markdown outside code: `\(...\)`, and `$...$` under Pandoc's rule (no space inside either dollar, no digit after the closing one). |
-| `md_math_display` | Display maths markers: `$$...$$`, `\[...\]`, and AMS environments (`equation`, `align`, `gather` and the like) outside dollars. |
-| `md_tex_env_other` | Any other `\begin{...}` left in markdown outside maths, such as a theorem environment. |
+| `md_math_inline_jupyter`, `md_math_display_jupyter` | Inline and display maths as Jupyter finds it: a port of JupyterLab's `removeMath`, which takes `$...$` with or without spaces inside, `$$...$$`, `\\(...\\)`, `\\[...\\]` and any `\begin{...}` environment, within one paragraph. The fault definitions use these. |
+| `md_math_inline_pandoc` | Inline maths outside code by Pandoc's dollar rule (no space inside either dollar, no digit after the closing one), plus `\(...\)`. |
+| `md_math_display_pandoc` | Display maths outside code: `$$...$$`, `\[...\]`, and any `\begin{...}...\end{...}` environment outside dollars, such as a bare `pmatrix` or `cases`. |
+| `md_tex_begin_unmatched` | A `\begin{` left in markdown outside maths, with no matching `\end`. |
 | `attachments` | Cell attachments in markdown cells. |
 | `import_regex_cells` | Python code cells whose imports needed the regular-expression fallback. |
 | `imports_withheld` | Module names withheld by the rule above. |
@@ -91,14 +106,16 @@ Maths markers are estimates for comparing expected and rendered maths, not a ful
 - 112 notebooks, all valid nbformat 4 JSON. By kernel language: Python 73, Julia 26,
   MATLAB 10, R 3. MATLAB has no place in the design's language list except `other`.
 - 62.6 MB in total. The largest is 7.8 MB and none is over the design's 10 MB limit. The
-  three largest are indices 69, 91 and 30.
+  three largest are indices 111, 49 and 98.
 - 21 notebooks carry script, widget or JavaScript output: 7 have `<script>` in HTML or
   SVG outputs, 8 `application/javascript` outputs, 3 widget views and 10 Plotly, Bokeh or
   Vega outputs. One has widget state in its metadata. No markdown cell has script,
   handlers or iframes.
-- 80 notebooks have inline maths and 70 have display maths.
-- Five notebooks have no stored outputs. Two pairs are identical files: indices 3 and
-  46, and 110 and 112.
+- By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 22
+  notebooks Jupyter's rule finds more inline maths than Pandoc's, 401 pairs in all;
+  Pandoc rejects, for one, a pair with spaces inside the dollars.
+- Five notebooks have no stored outputs. Two pairs are identical files: indices 10 and
+  78, and 12 and 88.
 
 ## Name check
 

@@ -12,15 +12,17 @@ module name that at most three notebooks import and that repeats a word of an
 importing notebook's filename is withheld, because it is most likely a helper
 file named after the notebook (see withhold_local_helpers).
 
-Notebooks are keyed by an index number, assigned by sorting their paths
-relative to the gallery. Legacy filenames carry author names, so the
-index-to-path map is written only to --map-out, which must lie outside the
-output directory and outside any git repository holding this script or the
-output directory.
+Notebooks are keyed by an index number from a random permutation (Python's
+secrets module), kept in a private map from index to path. Legacy filenames
+carry author names, so the map must lie outside the output directory and
+outside any git repository holding this script or the output directory. If
+the map exists it is read, so whoever holds it reproduces the output exactly;
+if not, a new one is made. File and output sizes are written rounded to two
+significant figures, so that an exact size is not a key to a public file.
 
 Standard library only. Usage:
 
-    python3 -I inventory.py GALLERY OUTDIR --map-out PATH
+    python3 -I inventory.py GALLERY OUTDIR --map PATH
 """
 
 import argparse
@@ -30,6 +32,7 @@ import hashlib
 import json
 import math
 import re
+import secrets
 import statistics
 import subprocess
 import sys
@@ -62,14 +65,22 @@ CODE_SPAN = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
 DISPLAY_MATHS = [
     re.compile(r"\$\$.+?\$\$", re.S),
     re.compile(r"\\\[.+?\\\]", re.S),
-    re.compile(r"\\begin\{(equation|align|alignat|gather|multline|flalign|eqnarray"
-               r"|displaymath|math)(\*?)\}.*?\\end\{\1\2\}", re.S),
+    # Any environment: Jupyter's MathJax typesets a bare \begin{pmatrix} too.
+    re.compile(r"\\begin\{([A-Za-z]+\*?)\}.*?\\end\{\1\}", re.S),
 ]
 INLINE_PARENS = re.compile(r"\\\(.+?\\\)", re.S)
 # Pandoc's rule for $...$: no space after the opening $, none before the
 # closing $, and no digit straight after it, so "$5 and $10" is not maths.
 INLINE_DOLLAR = re.compile(r"(?<![\\$])\$(?![\s$])(?:\\.|[^$\\])+?(?<!\s)\$(?!\d)")
-TEX_ENV = re.compile(r"\\begin\{")
+TEX_BEGIN = re.compile(r"\\begin\{")
+# JupyterLab's removeMath (@jupyterlab/rendermime, latex.ts): its splitting
+# expression, and how it hides "$" inside code fences and code spans.
+JUPYTER_SPLIT = re.compile(r"(\$\$?|\\(?:begin|end)\{[a-z]*\*?\}|\\[{}$]|[{}]|(?:\n\s*)+"
+                           r"|@@\d+@@|\\\\(?:\(|\)|\[|\]))", re.I)
+JUPYTER_FENCE = re.compile(r"^(`{3,}|~{3,})[^`\n]*\n[\s\S]*?^\1`*$", re.M)
+JUPYTER_SPAN = re.compile(r"(^|[^\\])(`+)([^\n]*?[^`\n])\2(?!`)", re.M)
+JUPYTER_OPENERS = {"$": ("$", "inline"), "$$": ("$$", "display"),
+                   "\\\\(": ("\\\\)", "inline"), "\\\\[": ("\\\\]", "display")}
 SCRIPT = re.compile(r"<script\b", re.I)
 IFRAME = re.compile(r"<iframe\b", re.I)
 TAG = re.compile(r"<[a-zA-Z][^<>]*>")
@@ -99,8 +110,9 @@ def strip_code(markdown):
     return CODE_SPAN.sub(" ", "\n".join(kept))
 
 
-def count_maths(text):
-    """(inline, display, other TeX environments) marker counts in code-free markdown."""
+def count_maths_pandoc(text):
+    """(inline, display, unmatched \\begin) maths markers in code-free markdown, with
+    Pandoc's rule for dollars."""
     display = inline = 0
     for rx in DISPLAY_MATHS:
         text, n = rx.subn(" ", text)
@@ -112,8 +124,47 @@ def count_maths(text):
         para, n = INLINE_DOLLAR.subn(" ", para)
         inline += n
         paragraphs.append(para)
-    other_env = sum(len(TEX_ENV.findall(p)) for p in paragraphs)
-    return inline, display, other_env
+    return inline, display, sum(len(TEX_BEGIN.findall(p)) for p in paragraphs)
+
+
+def count_maths_jupyter(markdown):
+    """(inline, display) maths as Jupyter finds it in raw markdown: JupyterLab's
+    removeMath, ported to count only. Unlike Pandoc, it takes "$ x $" as maths."""
+    def hide(m):
+        return m.group(0).replace("$", "\0")
+    text = markdown.replace("\r\n", "\n").replace("\r", "\n")
+    blocks = JUPYTER_SPLIT.split(JUPYTER_SPAN.sub(hide, JUPYTER_FENCE.sub(hide, text)))
+    counts = {"inline": 0, "display": 0}
+    start = end = last = kind = None
+    braces, i = 0, 1
+    while i < len(blocks):  # odd positions hold the delimiters
+        block = blocks[i]
+        if block.startswith("@"):
+            pass
+        elif start is not None:  # in maths: look for the end, within one paragraph
+            if block == end and not braces:
+                counts[kind] += 1
+                start = end = last = None
+            elif block == end:
+                last = i
+            elif re.search(r"\n.*\n", block):
+                if last is not None:
+                    i = last
+                    counts[kind] += 1
+                start = end = last = None
+                braces = 0
+            elif block == "{":
+                braces += 1
+            elif block == "}" and braces:
+                braces -= 1
+        elif block in JUPYTER_OPENERS:
+            start, (end, kind), braces = i, JUPYTER_OPENERS[block], 0
+        elif block[1:6] == "begin":
+            start, end, kind, braces = i, "\\end" + block[6:], "display", 0
+        i += 2
+    if start is not None and last is not None:
+        counts[kind] += 1
+    return counts["inline"], counts["display"]
 
 
 def count_markup(s):
@@ -248,10 +299,13 @@ def inspect_notebook(path):
             if isinstance(cell.get("attachments"), dict):
                 row["attachments"] += len(cell["attachments"])
             prose = strip_code(source)
-            inline, display, other_env = count_maths(prose)
-            row["md_math_inline"] += inline
-            row["md_math_display"] += display
-            row["md_tex_env_other"] += other_env
+            inline, display, unmatched = count_maths_pandoc(prose)
+            row["md_math_inline_pandoc"] += inline
+            row["md_math_display_pandoc"] += display
+            row["md_tex_begin_unmatched"] += unmatched
+            inline, display = count_maths_jupyter(source)
+            row["md_math_inline_jupyter"] += inline
+            row["md_math_display_jupyter"] += display
             for key, n in zip(("md_script", "md_on_attr", "md_iframe"), count_markup(prose)):
                 row[key] += n
         elif kind == "code":
@@ -296,12 +350,13 @@ def inspect_notebook(path):
 # --- columns -----------------------------------------------------------------
 
 HEAD = ["index", "parse_status", "nbformat", "language", "language_version",
-        "file_bytes", "cells_code", "cells_markdown", "cells_raw", "cells_other",
+        "file_bytes_2sf", "cells_code", "cells_markdown", "cells_raw", "cells_other",
         "cells_with_tags", "out_stream", "out_execute_result", "out_display_data",
-        "out_error", "out_other", "output_bytes"]
+        "out_error", "out_other", "output_bytes_2sf"]
 TAIL = ["mime_malformed", "widget_state", "out_script", "out_on_attr", "out_iframe",
-        "md_script", "md_on_attr", "md_iframe", "md_math_inline", "md_math_display",
-        "md_tex_env_other", "attachments", "import_regex_cells", "imports_withheld",
+        "md_script", "md_on_attr", "md_iframe", "md_math_inline_jupyter",
+        "md_math_display_jupyter", "md_math_inline_pandoc", "md_math_display_pandoc",
+        "md_tex_begin_unmatched", "attachments", "import_regex_cells", "imports_withheld",
         "imports"]
 
 
@@ -331,19 +386,31 @@ def withhold_local_helpers(rows, stems):
     return len(withheld)
 
 
-ALWAYS_FILLED = {"index", "parse_status", "nbformat", "file_bytes"}
+ALWAYS_FILLED = {"index", "parse_status", "nbformat", "file_bytes_2sf"}
+
+
+def two_figures(n):
+    """n rounded to two significant figures."""
+    return int(float(f"{n:.2g}")) if n else 0
+
+
+def value(r, key):
+    if key.endswith("_2sf"):
+        return two_figures(r.get(key[:-4], 0))
+    return r.get(key, "" if key == "imports" else 0)
 
 
 def csv_row(r, mime_columns):
     """One CSV row; a notebook that did not parse gets blanks beyond its size."""
     if r["parse_status"] != "ok":
-        return [r.get(k, "") if k in ALWAYS_FILLED else "" for k in HEAD + mime_columns + TAIL]
-    return ([r.get(k, 0) for k in HEAD] + [r["mimes"].get(m, 0) for m in mime_columns]
-            + [r.get(k, "" if k == "imports" else 0) for k in TAIL])
+        return [("" if k not in ALWAYS_FILLED else value(r, k) if k.endswith("_2sf")
+                 else r.get(k, "")) for k in HEAD + mime_columns + TAIL]
+    return ([value(r, k) for k in HEAD] + [r["mimes"].get(m, 0) for m in mime_columns]
+            + [value(r, k) for k in TAIL])
 
 
 def duplicates(groups):
-    return sorted(g for g in groups.values() if len(g) > 1)
+    return sorted(sorted(g) for g in groups.values() if len(g) > 1)
 
 
 JS_LIBRARIES = ("widget-view", "plotly", "bokehjs", "vega", "holoviews", "webio")
@@ -393,6 +460,9 @@ def owner_sample(rows, copies):
 
 # --- summary -----------------------------------------------------------------
 
+KERNEL_VERSION = {"matlab": "kernel "}  # languages whose version field is the kernel's
+
+
 def mb(n):
     return f"{n / 1e6:.1f} MB" if n >= 1e5 else f"{n / 1e3:.0f} KB"
 
@@ -432,11 +502,13 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
         "",
         "## Languages",
         "",
-        "From `language_info`, else `kernelspec`; versions are major.minor.",
+        "From `language_info`, else `kernelspec`; versions are major.minor. MATLAB "
+        "notebooks record the Jupyter kernel's version, not MATLAB's.",
         "",
         table(["Language", "Notebooks", "Versions (notebooks)"], [
             (lang, n, ", ".join(
-                f"{v or 'not stated'} ({k})" for v, k in sorted(Counter(
+                f"{KERNEL_VERSION.get(lang, '')}{v or 'not stated'} ({k})"
+                for v, k in sorted(Counter(
                     r["language_version"] for r in ok if r["language"] == lang).items(),
                     key=lambda vk: version_key(vk[0]))))
             for lang, n in sorted(Counter(r["language"] for r in ok).items(),
@@ -444,7 +516,8 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
         "",
         "## Size",
         "",
-        "Sizes are file sizes in bytes; 1 MB is 10^6 bytes.",
+        "Computed from exact file sizes and shown rounded; 1 MB is 10^6 bytes. "
+        "`inventory.csv` gives sizes to two significant figures.",
         "",
         table(["Total", "Smallest", "Median", "Mean", "90th percentile (nearest rank)",
                "Largest"],
@@ -521,15 +594,24 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
             "",
             "## Maths in markdown",
             "",
-            "Marker counts outside code, by the rules in `inventory.py`; they are "
+            "Marker counts by two rules in `inventory.py`: Jupyter's, which is what the "
+            "notebooks' authors saw, and Pandoc's stricter rule for dollars. They are "
             "estimates, not a parse.",
             ""]
-    maths = [("Inline (`$...$`, `\\(...\\)`)", "md_math_inline"),
-             ("Display (`$$...$$`, `\\[...\\]`, maths environments)", "md_math_display"),
-             ("Other `\\begin{...}` environments outside maths", "md_tex_env_other")]
+    maths = [("Inline, Jupyter's rule", "md_math_inline_jupyter"),
+             ("Display, Jupyter's rule", "md_math_display_jupyter"),
+             ("Inline, Pandoc's rule", "md_math_inline_pandoc"),
+             ("Display, Pandoc's rule", "md_math_display_pandoc"),
+             ("Unmatched `\\begin{` outside maths", "md_tex_begin_unmatched")]
+    gap = [r.get("md_math_inline_jupyter", 0) - r.get("md_math_inline_pandoc", 0) for r in ok]
     out += [table(["Marker", "Notebooks with any", "Total"],
                   [(name, sum(bool(r.get(k)) for r in ok), sum(r.get(k, 0) for r in ok))
                    for name, k in maths]),
+            "",
+            "Notebooks where Jupyter's rule finds more inline maths than Pandoc's: "
+            f"{sum(g > 0 for g in gap)}, with {sum(g for g in gap if g > 0)} more in total. "
+            "Pandoc rejects a pair with a space inside a dollar, such as `$ x $`; "
+            "Jupyter typesets it.",
             "",
             "## Imports",
             "",
@@ -574,17 +656,45 @@ def repo_root(start):
     return None
 
 
-def check_map_path(map_out, outdir):
+def check_map_path(map_path, outdir):
     """Refuse a map path inside this repository, the output's repository or the output."""
-    target = map_out.resolve()
+    target = map_path.resolve()
     forbidden = {outdir.resolve()}
     for start in (Path(__file__).resolve().parent, outdir.resolve()):
         if (root := repo_root(start)) is not None:
             forbidden.add(root)
     for place in sorted(forbidden):
         if target == place or place in target.parents:
-            sys.exit(f"inventory.py: refusing to write the index map inside {place}; "
+            sys.exit(f"inventory.py: refusing an index map inside {place}; "
                      "legacy filenames carry author names. Choose a path outside it.")
+
+
+def load_or_make_map(map_path, rel_paths):
+    """{relative path: index}, read from the map if it exists; otherwise a random
+    permutation from secrets, written to the map before anything else."""
+    n = len(rel_paths)
+    if map_path.exists():
+        with open(map_path, newline="", encoding="utf-8") as f:
+            try:
+                mapping = {r["path"]: int(r["index"]) for r in csv.DictReader(f)}
+            except (KeyError, TypeError, ValueError):
+                sys.exit("inventory.py: the index map is not an index,path CSV")
+        if sorted(mapping) != rel_paths or sorted(mapping.values()) != list(range(1, n + 1)):
+            sys.exit(f"inventory.py: the index map does not match the {n} notebooks found; "
+                     "move it aside to make a new one")
+        print("inventory.py: read the index map", file=sys.stderr)
+        return mapping
+    order = list(range(1, n + 1))
+    secrets.SystemRandom().shuffle(order)
+    mapping = dict(zip(rel_paths, order))
+    map_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(map_path, "x", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["index", "path"])
+        writer.writerows(sorted((i, p) for p, i in mapping.items()))
+    map_path.chmod(0o600)
+    print("inventory.py: made a new index map", file=sys.stderr)
+    return mapping
 
 
 def gallery_commit(gallery):
@@ -606,20 +716,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("gallery", type=Path, help="checkout of QuantEcon/notebook-gallery")
     parser.add_argument("outdir", type=Path, help="where inventory.csv and the summary go")
-    parser.add_argument("--map-out", type=Path, required=True,
-                        help="index-to-path CSV; must be outside this repository")
+    parser.add_argument("--map", type=Path, required=True,
+                        help="private index-to-path CSV, read if it exists and made if not; "
+                             "must be outside this repository")
     args = parser.parse_args()
-    check_map_path(args.map_out, args.outdir)
+    check_map_path(args.map, args.outdir)
 
     skip = {".git", ".ipynb_checkpoints"}
-    paths = sorted((p for p in args.gallery.rglob("*.ipynb")
-                    if p.is_file() and not skip & set(p.relative_to(args.gallery).parts)),
-                   key=lambda p: p.relative_to(args.gallery).as_posix())
+    paths = {p.relative_to(args.gallery).as_posix(): p for p in args.gallery.rglob("*.ipynb")
+             if p.is_file() and not skip & set(p.relative_to(args.gallery).parts)}
     if not paths:
         sys.exit(f"inventory.py: no .ipynb files under {args.gallery}")
+    mapping = load_or_make_map(args.map, sorted(paths))
 
-    rows, by_file, by_cells = [], {}, {}
-    for index, path in enumerate(paths, start=1):
+    rows, by_file, by_cells, stems = [], {}, {}, {}
+    for index, rel in sorted((i, rel) for rel, i in mapping.items()):
+        path = paths[rel]
+        stems[index] = path.stem
         row, file_hash, cells_hash = inspect_notebook(path)
         row["index"] = index
         row.setdefault("mimes", Counter())
@@ -629,7 +742,7 @@ def main():
             by_cells.setdefault(cells_hash, []).append(index)
         if row["parse_status"] != "ok":
             print(f"inventory.py: index {index}: {row['parse_status']}", file=sys.stderr)
-    withheld = withhold_local_helpers(rows, {i: p.stem for i, p in enumerate(paths, start=1)})
+    withheld = withhold_local_helpers(rows, stems)
 
     found = sorted({m for r in rows for m in r["mimes"]} - set(KNOWN_MIME))
     mime_columns = KNOWN_MIME + found
@@ -645,15 +758,8 @@ def main():
         summary(rows, mime_columns, commit, duplicates(by_file), duplicates(by_cells),
                 withheld) + "\n",
         encoding="utf-8")
-
-    args.map_out.parent.mkdir(parents=True, exist_ok=True)
-    with open(args.map_out, "w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["index", "path"])
-        writer.writerows((i, p.relative_to(args.gallery).as_posix())
-                         for i, p in enumerate(paths, start=1))
-    print(f"inventory.py: {len(rows)} notebooks; wrote {args.outdir / 'inventory.csv'}, "
-          f"{args.outdir / 'inventory-summary.md'} and the index map", file=sys.stderr)
+    print(f"inventory.py: {len(rows)} notebooks; wrote {args.outdir / 'inventory.csv'} and "
+          f"{args.outdir / 'inventory-summary.md'}", file=sys.stderr)
 
 
 if __name__ == "__main__":

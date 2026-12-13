@@ -49,10 +49,9 @@ the private map from index to path. If the file named by `--map` exists, the scr
 reads it and reproduces the committed files exactly. If it does not, the script makes a
 new permutation and writes it there, so anyone without the map gets the same counts under
 different indices. Legacy filenames are `author-title.ipynb`, so the map never enters a
-repository. The script refuses a map path inside the output folder or the gallery
-checkout, or inside the git repository that holds the script, the output or the
-gallery. The map belongs to whoever ran S1; S2
-needs it to name its inputs by index.
+repository. The script refuses a map path inside the output folder, the gallery
+checkout, or any git repository. The map belongs to whoever ran S1; S2 needs it to name
+its inputs by index.
 
 **What this protects, and what it does not.** The random indices and rounded sizes only
 stop a reader from matching rows to files by eye or by sort order. Before, consecutive
@@ -130,9 +129,10 @@ Maths markers are estimates for comparing expected and rendered maths, not a ful
   No markdown cell has script, handlers or iframes.
 - 13 notebooks have outputs whose only content to show is a one-line repr, 49 in all;
   8 have streams with ANSI colour codes; one has streams over 25,000 characters.
-- By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 22
-  notebooks Jupyter's rule finds more inline maths than Pandoc's, 401 pairs in all;
-  Pandoc rejects, for one, a pair with spaces inside the dollars.
+- By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 17
+  notebooks Jupyter's rule finds more inline maths than Pandoc's, 393 pairs in all, and
+  in 2 Pandoc's finds more, 9 in all. Pandoc rejects, for one, a pair with spaces inside
+  the dollars.
 - Five notebooks have no stored outputs. Two pairs are identical files: indices 10 and
   78, and 12 and 88.
 

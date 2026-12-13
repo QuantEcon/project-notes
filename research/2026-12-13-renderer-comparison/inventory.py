@@ -69,12 +69,10 @@ FENCE = re.compile(r"[ \t]{0,3}(`{3,}|~{3,})")
 CODE_SPAN = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
 # Pandoc's defaults for markdown and ipynb input take only dollars as maths delimiters:
 # \(...\) and \[...\] need extensions that are off by default, so they are not counted.
-DISPLAY_MATHS = [
-    re.compile(r"\$\$.+?\$\$", re.S),
-    # Any environment, read as raw TeX; Pandoc's HTML writer passes a maths environment
-    # to MathJax or KaTeX, and Jupyter's MathJax typesets a bare \begin{pmatrix} too.
-    re.compile(r"\\begin\{([A-Za-z]+\*?)\}.*?\\end\{\1\}", re.S),
-]
+DISPLAY_DOLLARS = re.compile(r"\$\$.+?\$\$", re.S)
+# Any environment left outside dollars, read as raw TeX; Pandoc's HTML writer passes a
+# maths environment to MathJax or KaTeX, and Jupyter's MathJax typesets one too.
+TEX_ENVIRONMENT = re.compile(r"\\begin\{([A-Za-z]+\*?)\}.*?\\end\{\1\}", re.S)
 # Pandoc's rule for $...$: no space after the opening $, none before the
 # closing $, and no digit straight after it, so "$5 and $10" is not maths.
 INLINE_DOLLAR = re.compile(r"(?<![\\$])\$(?![\s$])(?:\\.|[^$\\])+?(?<!\s)\$(?!\d)")
@@ -120,18 +118,16 @@ def strip_code(markdown):
 
 
 def count_maths_pandoc(text):
-    """(inline, display, unmatched \\begin) maths markers in code-free markdown, with
-    Pandoc's rule for dollars."""
-    display = inline = 0
-    for rx in DISPLAY_MATHS:
-        text, n = rx.subn(" ", text)
-        display += n
-    paragraphs = []
+    """(inline, display, unmatched \\begin) maths markers in code-free markdown, by
+    Pandoc's rule: dollars first, then environments left outside them."""
+    text, display = DISPLAY_DOLLARS.subn(" ", text)
+    inline, paragraphs = 0, []
     for para in re.split(r"\n[ \t]*\n", text):
         para, n = INLINE_DOLLAR.subn(" ", para)
         inline += n
         paragraphs.append(para)
-    return inline, display, sum(len(TEX_BEGIN.findall(p)) for p in paragraphs)
+    text, n = TEX_ENVIRONMENT.subn(" ", "\n\n".join(paragraphs))
+    return inline, display + n, len(TEX_BEGIN.findall(text))
 
 
 def count_maths_jupyter(markdown):
@@ -660,7 +656,9 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
                    for name, k in maths]),
             "",
             "Notebooks where Jupyter's rule finds more inline maths than Pandoc's: "
-            f"{sum(g > 0 for g in gap)}, with {sum(g for g in gap if g > 0)} more in total. "
+            f"{sum(g > 0 for g in gap)}, with {sum(g for g in gap if g > 0)} more in total; "
+            f"where Pandoc's finds more: {sum(g < 0 for g in gap)}, with "
+            f"{-sum(g for g in gap if g < 0)} more. "
             "Pandoc rejects a pair with a space inside a dollar, such as `$ x $`; "
             "Jupyter typesets it.",
             "",
@@ -708,14 +706,13 @@ def repo_root(start):
 
 
 def check_map_path(map_path, outdir, gallery):
-    """Refuse a map path inside the output, the gallery checkout, or the git repository
-    holding this script, the output or the gallery."""
+    """Refuse a map path inside the output folder, the gallery checkout, or any git
+    repository: any folder above it that holds a `.git`."""
     target = map_path.resolve()
-    forbidden = {outdir.resolve(), gallery.resolve()}
-    for start in (Path(__file__).resolve().parent, outdir.resolve(), gallery.resolve()):
-        if (root := repo_root(start)) is not None:
-            forbidden.add(root)
-    for place in sorted(forbidden):
+    forbidden = [outdir.resolve(), gallery.resolve()]
+    if (root := repo_root(target.parent)) is not None:
+        forbidden.append(root)
+    for place in forbidden:
         if target == place or place in target.parents:
             sys.exit(f"inventory.py: refusing an index map inside {place}; "
                      "legacy filenames carry author names. Choose a path outside it.")

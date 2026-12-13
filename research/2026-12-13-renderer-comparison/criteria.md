@@ -46,7 +46,8 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
      unbalanced brace;
    - stdout and stderr streams, one with ANSI colour codes (as in 8 legacy notebooks), and
      a stream over 25,000 characters (as in index 47; mystmd stores longer output content
-     in a file of its own, which the manual theme loads in the browser);
+     in a file of its own, which the manual theme's loader reads on the server up to
+     1 MiB);
    - a `text/plain` result, an HTML table, a PNG, an SVG and a `text/latex` output;
    - a result whose only content is a one-line repr in angle brackets, such as
      `<object at 0x7f00>`, and a result whose `text/plain` is empty;
@@ -66,12 +67,23 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
    Each tool's configuration is settled before any legacy notebook is rendered, on a
    *settling site* of 112 notebooks: the two controls and 110 copies of them, so that a
    listing that splits into pages at corpus A's size does so here too. What is settled:
-   theme, settings, maths method, any post-build step; and, for each tool's pages and
-   the reference's, the selectors the checker uses to find markdown, outputs and maths,
+   the changes from defaults allowed below; and, for each tool's pages and the
+   reference's, the selectors the checker uses to find markdown, outputs and maths,
    the elements that show a maths error (from the broken-maths cell), and the wait
    before a page is read. S2 records it with exact versions of the tools, nbconvert,
    Node, Chrome and the theme commit. Every measurement below uses that one
    configuration.
+
+   *Allowed changes from defaults*, and only these: the minimum project configuration
+   each tool needs to build a site from the notebooks as they are; execution off (rule
+   3); the listing and search below; the tool's default maths engine served from the
+   site; the policy tag, script hashes and self-hosting of criterion C; one downloadable
+   `.ipynb` per notebook (criterion Z); and, for MyST, the theme and its listing
+   generator. The *thinnest theme that works* is the stock theme in the workspace that
+   builds the settling site with listing and search and needs the fewest of these
+   changes; it is used unpatched. No other change is made: a filter, a theme or template
+   patch, an HTML rewrite or a setting that changes how notebooks render is instead
+   estimated under W6, in the commit of rule 8 when the controls show the need.
 
    Each site has a listing page and search, and one rule covers both tools. Search is
    the tool's built-in search: Quarto's, and for MyST the shared search of the theme
@@ -103,7 +115,7 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
    - the two control notebooks;
    - each tool's configuration, and the reference's command;
    - the checker, with its fixtures and their known answers (section 3);
-   - the W1–W5 estimates (criterion W).
+   - the W1–W5 estimates, and W6 estimates for fixes the controls show (criterion W).
 
    Results follow in later commits, so the history shows the order.
 
@@ -166,9 +178,11 @@ reference shows of it. A wrapper element alone never counts as showing anything.
   types also counts as showing it.
 - *Nothing expected:* an output the reference shows as empty, such as an empty
   `text/plain` (`out_plain_empty`: 6 outputs, all in index 87).
-- *Not judged:* an output whose only content to show is a `text/plain` of one line in
-  angle brackets, an object's default repr (`out_repr_only`: 49 outputs without HTML,
-  in 13 notebooks). Showing it and leaving it out are both correct, for both tools
+- *Not judged:* an output whose only content to show, or only static fallback, is a
+  `text/plain` of one line in angle brackets, an object's default repr. This rule comes
+  before the others. `out_repr_only` counts 49 such outputs without HTML, in 13
+  notebooks, among them 14 `application/javascript` outputs in indices 7, 14 and 57.
+  Showing it and leaving it out are both correct, for both tools
   (section 7, proposal 5). The reference shows it; the manual theme leaves it out by
   design (`isBareRepr` in `themes/manual/app/outputs.ts`).
 
@@ -179,6 +193,8 @@ reference shows of it. A wrapper element alone never counts as showing anything.
 | M1 | Raw TeX | In a markdown run, the tool's markdown text holds more raw TeX than the reference's: `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by Jupyter's rule. |
 | M2 | Maths error | An element that shows a maths error on the tool's page, beyond any error the reference shows in the same markdown run. Which elements these are is settled per renderer on the plain control's broken-maths cell (rule 2): for example KaTeX's `.katex-error`, MathJax's `mjx-merror`, or a theme's own fallback. They count as maths, not markdown text. |
 | M3 | Maths missing | In a markdown run, the tool's rendered maths elements plus M1 instances are fewer than the reference's rendered maths elements. One M3 per run that falls short. |
+| D1 | Markdown text dropped | In a markdown run, a word of the reference's markdown text is missing from the tool's, comparing the two as multisets of words after folding typographic quotes, dashes and ellipses to ASCII. Words holding `$`, `\`, `^`, `_`, `{` or `}` are left to M1–M3. One D1 per run with a missing word. |
+| D2 | Markdown image dropped | In a markdown run, the tool's page has fewer images than the reference's, not counting remote ones; this covers attachments, data URIs and local files. One D2 per missing image. |
 | O1 | Output missing | An output's expected text is not in its cell's output text, or a rich output matches no block. |
 | O2 | Output broken | An image in an output or a markdown cell that does not load (failed request, or zero natural width) where the reference's loads. Markup shown as text: a literal `<table`, `<div`, `<img` or `<svg` in the output text of an output the reference shows as markup. ANSI escape codes in output text (such as `[0;31m`). A U+FFFD replacement character the reference does not show. Remote images in markdown (`md_images_remote`: 28 in 8 notebooks) are recorded but not judged, so that R does not depend on the network. |
 | O3 | Output downgraded | A rich output's block shows only its `text/plain` or other preformatted text, and no element of any of its rich types. An element of any one of them is enough. |
@@ -187,11 +203,11 @@ reference shows of it. A wrapper element alone never counts as showing anything.
 | L1 | Page scrolls sideways | The document is wider than the viewport by more than 1 px. A scroll box inside the page is not a fault. |
 | L2 | Content clipped | An output or display-maths block is wider than its box and its overflow is hidden or clipped, so part of it can neither be seen nor scrolled to. |
 | L3 | Unstyled | A stylesheet or font request fails, or the page loads without the tool's stylesheet. |
-| L4 | Markdown not converted | In a markdown run, the tool's markdown text holds more of a literal marker than the reference's: a line starting `# ` to `###### `, a `**` pair, `](`, or a tag such as `<br`. |
+| L4 | Markdown not converted | In a markdown run, the tool's markdown text holds more of a literal marker than the reference's: `#` to `######` followed by a space, a `**` pair, `](`, or a tag such as `<br`. Markers are counted anywhere in the text, since line breaks do not survive normalisation. |
 
 Layout codes are checked at two viewport sizes: 1280 × 800 and 390 × 844.
 
-A notebook is **clean** when it has no B, M, O1–O3 or L fault. O4 and O5 are counted
+A notebook is **clean** when it has no B, M, D, O1–O3 or L fault. O4 and O5 are counted
 apart, for one reason: the design requires a render-time sanitiser whichever tool is
 chosen, and that sanitiser removes active content and shows the static fallback in its
 place. Their counts show how much the sanitiser must do, and its cost goes under W6. Raw
@@ -201,7 +217,8 @@ cells (three, in one notebook) are not judged.
 answers, written before any legacy notebook is built and committed with the checker
 (section 2, rule 8). Each fixture pairs a tool page with a reference page, and the
 fixtures use a selector set of their own. They include:
-- a clean page;
+- a clean page; a page answering HTTP 404, one with an empty content area, and one
+  missing a non-empty code cell (B2 each); a page whose stylesheet fails to load (L3);
 - `$x$` and `$ x $` left raw in markdown where the reference typesets them (two M1), and
   maths left raw on both pages (no M1);
 - the plain control's correct and broken maths as each tool and the reference render
@@ -209,14 +226,15 @@ fixtures use a selector set of their own. They include:
   each broken expression gives M2 where the reference shows no error for it, and
   nothing where it does;
 - an image that fails to load (O2), the same image failing on the reference too (no
-  O2), and ANSI codes in an output (O2);
+  O2), ANSI codes in an output (O2), and a U+FFFD the reference does not show (O2);
 - an HTML output shown only as preformatted text (O3), and an output carrying both HTML
   and PNG shown as either one (no O3);
 - streams merged into one block, and streams alternating between stdout and stderr
   (no O1);
 - an error whose `evalue` is not in its traceback, shown as its traceback (no O1);
 - an empty wrapper where a plain output's text should be (O1);
-- a repr-only output shown, and the same output left out (no fault either way);
+- a repr-only output shown, and the same output left out (no fault either way), also
+  as the fallback of an `application/javascript` output;
 - a chart drawn in place of a Plotly output's fallback text, with no script in the
   content area (no O1, no O4);
 - a widget output whose block holds its script and not its text fallback (O4 and O5,
@@ -226,7 +244,11 @@ fixtures use a selector set of their own. They include:
 - a tool page that drops an empty code cell between two markdown cells (no fault, and
   the cells around it still pair);
 - a literal `** **` and a link whose target has spaces, literal on the reference too (no
-  L4), and a `**` pair literal on the tool's page but bold on the reference (L4);
+  L4); a `**` pair literal on the tool's page but bold on the reference, and a heading
+  marker left inside a paragraph (L4 each);
+- a raw HTML `<div>` paragraph that the tool drops (D1), the same text with curled
+  quotes (no D1), and an attachment and a data-URI image, one missing on the tool's
+  page (one D2);
 - a script inside an output (O4);
 - a page wider than the viewport (L1), and a clipped block (L2);
 - TeX inside an HTML output and in a stream, which must give no M1.
@@ -418,7 +440,8 @@ For MyST, the listing generator of section 2, rule 2 is part of W1.
 S2 estimates W1–W5 for both tools from each tool's documentation and its build of the
 control notebooks only. It commits the estimates before it builds any legacy notebook
 (section 2, rule 8), and does not revise them after. W6 and W7 depend on the results of
-R and C, so they are estimated afterwards and marked as such.
+R and C, so they are estimated afterwards and marked as such, apart from W6 fixes the
+controls already show (section 2, rule 2).
 
 For each item and tool, S2 records four things:
 - what is provided out of the box: provided, partly, or not provided;

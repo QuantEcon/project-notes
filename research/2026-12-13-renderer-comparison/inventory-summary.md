@@ -126,11 +126,11 @@ Marker counts by two rules in `inventory.py`: JupyterLab's, ported, and Pandoc's
 |---|---|---|
 | Inline, Jupyter's rule | 83 | 4221 |
 | Display, Jupyter's rule | 70 | 752 |
-| Inline, Pandoc's rule | 80 | 3820 |
-| Display, Pandoc's rule | 70 | 774 |
+| Inline, Pandoc's rule | 80 | 3837 |
+| Display, Pandoc's rule | 70 | 762 |
 | Unmatched `\begin{` outside maths | 0 | 0 |
 
-Notebooks where Jupyter's rule finds more inline maths than Pandoc's: 22, with 401 more in total. Pandoc rejects a pair with a space inside a dollar, such as `$ x $`; Jupyter typesets it.
+Notebooks where Jupyter's rule finds more inline maths than Pandoc's: 17, with 393 more in total; where Pandoc's finds more: 2, with 9 more. Pandoc rejects a pair with a space inside a dollar, such as `$ x $`; Jupyter typesets it.
 
 ## Imports
 

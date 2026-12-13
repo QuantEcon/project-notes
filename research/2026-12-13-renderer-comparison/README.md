@@ -6,9 +6,11 @@ and Quarto, and a static inventory of the legacy notebooks. The owner's decision
 QuantEcon/project-notes#43.
 
 The criteria and the inventory were committed before any notebook was rendered with
-either tool. S2's results go in this folder too, in new files, as `criteria.md` section 2
-sets out; the files committed in S1 are not changed after. This folder is a dated
-record: it is not a plan and not instructions.
+either tool. The criteria are the rules S2 follows. A change before S2 starts is a commit
+to `criteria.md` that states its reason; a change after S2 starts is recorded as a
+deviation in the results. S2's results go in this folder too, in new files, as
+`criteria.md` section 2 sets out. This folder is a dated record: it is not a plan and
+not instructions.
 
 ## Files
 
@@ -85,7 +87,7 @@ from ten notebooks.
 | Column | Meaning |
 |---|---|
 | `index` | Index number (see above). |
-| `parse_status` | `ok`, `invalid-json`, `not-a-notebook` or `unsupported-nbformat` (anything but nbformat 4). |
+| `parse_status` | `ok`; `unreadable` (the file could not be read); `invalid-json`; `not-a-notebook`; `unsupported-nbformat` (anything but nbformat 4); or `error` (the script failed on it, reported by index only). |
 | `nbformat` | Format version, major.minor. |
 | `language`, `language_version` | Kernel language from `language_info.name`, else `kernelspec.language`, lower case (`python3` is read as `python`); version as major.minor. |
 | `file_bytes_2sf` | File size in bytes, to two significant figures. |
@@ -94,6 +96,10 @@ from ten notebooks.
 | `out_stream`, `out_execute_result`, `out_display_data`, `out_error`, `out_other` | Outputs by output type. |
 | `output_bytes_2sf` | Size of all outputs, serialised as compact JSON, to two significant figures. |
 | `text/plain` ... `application/vnd.vegalite.v3+json` | For each MIME type, the number of `execute_result` and `display_data` outputs carrying it. Eighteen types always have a column; any other type found gets one too. |
+| `out_repr_only` | `execute_result` and `display_data` outputs with no HTML, image, LaTeX or markdown whose `text/plain` is one line in angle brackets, an object's default repr (the manual theme's `isBareRepr` test). |
+| `out_plain_empty` | The same outputs, but with an empty `text/plain`. |
+| `out_stream_ansi` | Stream outputs that contain ANSI escape codes. |
+| `out_stream_long` | Stream outputs over 25,000 characters, the length past which mystmd stores output content in a file of its own. |
 | `mime_malformed` | Output data keys that are not a MIME type. |
 | `widget_state` | 1 if the notebook's metadata has a `widgets` entry. |
 | `out_script`, `out_on_attr`, `out_iframe` | In `text/html`, `image/svg+xml` and `text/markdown` outputs: `<script` elements, `on...=` event-handler attributes inside tags, and `<iframe` elements. |
@@ -115,10 +121,12 @@ Maths markers are estimates for comparing expected and rendered maths, not a ful
   MATLAB 10, R 3. MATLAB has no place in the design's language list except `other`.
 - 62.6 MB in total. The largest is 7.8 MB and none is over the design's 10 MB limit. The
   three largest are indices 111, 49 and 98.
-- 21 notebooks carry script, widget or JavaScript output: 7 have `<script>` in HTML or
-  SVG outputs, 8 `application/javascript` outputs, 3 widget views and 10 Plotly, Bokeh or
-  Vega outputs. One has widget state in its metadata. No markdown cell has script,
-  handlers or iframes.
+- 21 notebooks carry script, widget or JavaScript output: 7 have `<script>` in HTML,
+  SVG or markdown outputs, 8 `application/javascript` outputs, 3 widget views and 10
+  Plotly, Bokeh or Vega outputs. One has widget state in its metadata. No markdown cell
+  has script, handlers or iframes.
+- 13 notebooks have outputs whose only content to show is a one-line repr, 49 in all;
+  8 have streams with ANSI colour codes; one has streams over 25,000 characters.
 - By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 22
   notebooks Jupyter's rule finds more inline maths than Pandoc's, 401 pairs in all;
   Pandoc rejects, for one, a pair with spaces inside the dollars.

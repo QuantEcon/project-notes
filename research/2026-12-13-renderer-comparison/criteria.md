@@ -1,9 +1,10 @@
 # Renderer comparison: pass criteria
 
 Written on 13 December 2026, before any notebook was rendered with either tool, for
-step S2 of QuantEcon/project-notes#12. S2 measures each tool against these criteria as
-written. Every threshold here is a proposal for the owner and is listed at the end; S2
-does not change one after rendering starts.
+step S2 of QuantEcon/project-notes#12. These criteria are the rules S2 follows. A change
+before S2 starts is a commit to this file that states its reason. A change after S2
+starts is recorded as a deviation in the results, with its reason. Every threshold here
+is a proposal for the owner and is listed in section 7.
 
 The result is advice for the owner's decision in QuantEcon/project-notes#43. It is not a
 ruling.
@@ -29,21 +30,30 @@ Nothing is executed in either tool.
 ## 2. Ground rules for S2
 
 1. **Fixed before results.** If a criterion cannot be measured as written, S2 records
-   the deviation and why, and takes the nearest measurement on both tools.
+   the deviation and why in the results, and takes the nearest measurement on both
+   tools.
 2. **One configuration per tool, settled on two control notebooks.** S2 writes two
    notebooks of its own, neither a legacy one. The *plain control* has no active content.
    It contains:
    - a heading;
    - inline and display maths: `$x$`, `$ x $`, `$$...$$`, and a bare `\begin{align}` and
      `\begin{pmatrix}`;
-   - stdout and stderr streams;
+   - stdout and stderr streams, one with ANSI colour codes (as in 8 legacy notebooks), and
+     a stream over 25,000 characters (as in index 47; mystmd stores longer output content
+     in a file of its own, which the manual theme loads in the browser);
    - a `text/plain` result, an HTML table, a PNG, an SVG and a `text/latex` output;
+   - a result whose only content is a one-line repr in angle brackets, such as
+     `<object at 0x7f00>`, and a result whose `text/plain` is empty;
    - an error with an ANSI-coloured traceback;
    - a word to search for.
 
-   The *active control* is the plain control plus three outputs: an HTML output with a
-   `<script>` and an `onclick` attribute, an `application/javascript` output, and a
-   widget output. The last two each have a `text/plain` fallback.
+   The *active control* is the plain control plus four outputs:
+   - an HTML output with a `<script>` and an `onclick` attribute;
+   - an `application/javascript` output whose `text/plain` fallback is a one-line repr;
+   - a widget output with a `text/plain` fallback that is not a repr;
+   - a Plotly figure as Plotly's notebook renderer saves it, with
+     `application/vnd.plotly.v1+json` and a `text/html` loader (Plotly, Bokeh or Vega
+     output is in 10 legacy notebooks).
 
    Each tool's configuration is settled on these two notebooks before any legacy
    notebook is rendered: theme, settings, maths method, any post-build step, and the page
@@ -51,11 +61,13 @@ Nothing is executed in either tool.
    exact versions of the tools, Node, Chrome and the theme commit. Every measurement below
    uses that one configuration.
 
-   Each site has at least a listing page and search. Quarto uses its built-in listing and
-   search. MyST uses its theme's built-in search, and for the listing the thinnest page
+   Each site has a listing page and search, and one rule covers both tools. Search is
+   the tool's built-in search: Quarto's, and for MyST the shared search of the theme
+   workspace (`packages/common`), so the MyST theme S2 picks must include it. The listing
+   is Quarto's built-in listing page. MyST has none, so its listing is the thinnest page
    that works: for example, an index page generated before the build with a link to every
-   notebook. The generator counts as W1 work. Criterion C checks only what each tool's
-   settled configuration provides, judged the same way for both.
+   notebook. The generator counts as W1 work. Criterion C checks the listing and search
+   on both sites in the same way.
 3. **No execution.** MyST runs without `--execute`. Quarto has execution turned off in the
    project (`execute: enabled: false`). Both build in an environment with no Jupyter
    kernel installed, so nothing can run. S2 records the commands.
@@ -89,8 +101,12 @@ Expected counts come from the notebook's JSON, using the rules in `inventory.py`
 they apply. *Markdown text* means the rendered text of the notebook's markdown cells
 only: no code input, no outputs, no code spans or code blocks, and no rendered maths
 (maths elements are left out with their hidden annotations and assistive MathML).
-*Output text* is the rendered text of its outputs. Both are read after the page's maths
-engine has finished, a wait set per tool on the control notebooks.
+Where a tool does not wrap each markdown cell, as Quarto does not, the markdown text is
+the content area's text outside code cells and their outputs. A *markdown run* is the
+markdown between two code cells, or between a code cell and either end of the page.
+*Output text* is the rendered text of a code cell's outputs. Both are read once the
+page's maths engine has finished and outputs it fetches after load are in place, a wait
+set per tool on the control notebooks.
 
 **Maths is judged against Jupyter's rule**, because that is how the authors saw their
 notebooks. Jupyter takes some pairs Pandoc does not, such as `$ x $` with spaces inside
@@ -98,17 +114,33 @@ the dollars. A pair that Jupyter typesets and a tool leaves as text is a fault, 
 M3. The inventory's Pandoc-rule columns show where a Pandoc-based tool is likely to
 differ.
 
-**Expected outputs.** Each output other than a stream expects one block on the page,
-with one exception. An output expects nothing when all its types are ones the design
-removes (`application/javascript`, widget views, and other JavaScript-library types such
-as Plotly, Bokeh and Vega) and it has no fallback: no `text/plain`, no image, and no
-`text/html` with visible content once scripts are removed.
+**Expected outputs.** What each output must show comes from its JSON. Its *content to
+show* is any of: a `text/plain` that is not empty; an image (PNG, JPEG, GIF or SVG);
+`text/latex`; `text/markdown`; and `text/html` with visible content once scripts are
+removed. Its other types are ones the design removes: `application/javascript`, widget
+views, and JavaScript-library types such as Plotly, Bokeh and Vega. Text is compared
+after removing ANSI codes, applying carriage-return overwrites and normalising
+whitespace, on both sides. A wrapper element alone never counts as showing anything.
 
-Streams are checked by their text, not by counting blocks, because a tool may merge
-adjacent streams; in 16 notebooks adjacent streams switch between stdout and stderr,
-2,173 times in all. Each
-stream's text must appear in its cell's output text. Before comparing, ANSI codes are
-removed, carriage-return overwrites are applied, and whitespace is normalised.
+- *Stream:* its text appears in its cell's output text. Streams are checked by text,
+  not by counting blocks, because a tool may merge adjacent streams; in 16 notebooks
+  adjacent streams switch between stdout and stderr, 2,173 times in all.
+- *Error:* its `ename` and `evalue` appear in its cell's output text.
+- *Rich output:* one with content to show beyond `text/plain`. It needs a block of its
+  own in its cell's output area showing an element of one of its rich types or the text
+  of its `text/plain`. The checker matches rich outputs to blocks in order; a block with
+  no visible element and no text matches nothing.
+- *Plain output:* one whose only content to show is its `text/plain`, when that is not a
+  one-line repr (below). The text appears in its cell's output text; for a JavaScript or
+  widget output, this fallback is what is checked. A chart the site draws, with its own
+  code, from one of the output's JavaScript-library types also counts as showing it.
+- *Nothing expected:* an output with no content to show. `out_plain_empty` counts 6
+  outputs with an empty `text/plain` and no HTML, all in index 87.
+- *Not judged:* an output whose only content to show is a `text/plain` of one line in
+  angle brackets, an object's default repr. `out_repr_only` counts 49 such outputs with
+  no HTML, in 13 notebooks. Showing it and leaving it out are both correct, for both
+  tools (section 7, proposal 5). Jupyter shows it; the manual theme leaves it out by
+  design (`isBareRepr` in `themes/manual/app/outputs.ts`).
 
 | Code | Fault | Detected by |
 |---|---|---|
@@ -116,11 +148,11 @@ removed, carriage-return overwrites are applied, and whitespace is normalised.
 | B2 | Broken page | HTTP error; empty content area; or an uncaught error from the site's own JavaScript on load. |
 | M1 | Raw TeX | Markdown text contains `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by Jupyter's rule. |
 | M2 | Maths error | The engine's error rendering in the page. For KaTeX: `.katex-error`. For MathJax: `mjx-merror`, an element with a `data-mjx-error` attribute, or an undefined macro that the `noundefined` extension shows in red. The fixtures fix these markers for the engine versions in use. |
-| M3 | Maths missing | Rendered maths elements in the markdown, plus M1 instances, are fewer than the notebook's maths by Jupyter's rule (`md_math_inline_jupyter` + `md_math_display_jupyter`). |
-| O1 | Output missing | An expected output other than a stream has no block, or a stream's text is missing from its cell's output text. |
+| M3 | Maths missing | In a markdown run, rendered maths elements plus M1 instances are fewer than the run's maths by Jupyter's rule, counted cell by cell with the function behind `md_math_inline_jupyter` and `md_math_display_jupyter`. One M3 per run that falls short. |
+| O1 | Output missing | A stream, error or plain output whose text is not in its cell's output text, or a rich output that matches no block. |
 | O2 | Output broken | An image that does not load (failed request, or zero natural width). Markup shown as text: a literal `<table`, `<div`, `<img` or `<svg` in the output text of an output that carries it as `text/html` or `image/svg+xml`. ANSI escape codes in output text (such as `[0;31m`). A U+FFFD replacement character the notebook does not contain. |
-| O3 | Output downgraded | The output carries one or more allowed rich types, but its block holds an element of none of them: an image for PNG, JPEG, GIF or SVG; a maths element for `text/latex`; markup beyond preformatted text for `text/markdown`, or for `text/html` with visible content once scripts are removed. An element of any one of the output's rich types is enough. |
-| O4 | Active content kept | A `<script>`, `on...=` attribute, `javascript:` URL or `<iframe>` inside the notebook's content area (its markdown cells and outputs), in the built page or the data files it loads; or a JavaScript or widget output wired to run. Elements of these kinds in the content area of the plain control page are the tool's own and are not counted. |
+| O3 | Output downgraded | A rich output's block shows its `text/plain` or other preformatted text, and no element of any of its rich types: an image for PNG, JPEG, GIF or SVG; a maths element for `text/latex`; markup beyond preformatted text for `text/markdown`, or for `text/html` with visible content once scripts are removed. An element of any one of the output's rich types is enough. |
+| O4 | Active content kept | A `<script>`, `on...=` attribute, `javascript:` URL or `<iframe>` inside the notebook's content area (its markdown and outputs) in the live page's DOM after load, or a JavaScript or widget output wired to run. Data the page loads but does not draw, such as the raw HTML in MyST's page JSON, is not counted, and nor is a chart the site draws from an output's data with its own code. Elements of these kinds in the content area of the plain control page are the tool's own and are not counted. |
 | L1 | Page scrolls sideways | The document is wider than the viewport by more than 1 px. A scroll box inside the page is not a fault. |
 | L2 | Content clipped | An output or display-maths block is wider than its box and its overflow is hidden or clipped, so part of it can neither be seen nor scrolled to. |
 | L3 | Unstyled | A stylesheet or font request fails, or the page loads without the tool's stylesheet. |
@@ -146,12 +178,18 @@ answers, written before any legacy notebook is built and committed with the chec
   and PNG shown as either one (no O3);
 - streams merged into one block, and streams alternating between stdout and stderr
   (no O1);
+- an empty wrapper where a plain output's fallback text should be (O1);
+- a repr-only output shown, and the same output left out (no fault either way);
+- a chart drawn in place of a Plotly output's fallback text, with no script in the
+  content area (no O1, no O4);
+- maths missing, neither rendered nor raw, from two markdown cells with no code cell
+  between them, on a page that does not wrap markdown cells (one M3);
 - a script inside an output (O4);
 - a page wider than the viewport (L1), and a clipped block (L2);
 - TeX inside an HTML output and in a stream, which must give no M1.
 
-The checker must give the known answer on every fixture. Each tool's selectors must find
-every markdown cell and output block of its control pages.
+The checker must give the known answer on every fixture. On each tool's control pages,
+its selectors must find all the markdown text and every output block.
 
 Faults the checker reports on a tool's control pages are that tool's faults. They are
 recorded with the results, and neither control notebook is changed to avoid them. A
@@ -163,7 +201,7 @@ on both tools, and the change is recorded. Thresholds do not move.
 
 | ID | Criterion | Pass rule (proposals) |
 |---|---|---|
-| R | Faults in maths, outputs and layout | Every notebook gets a page (no B1), and at least 95% of corpus A (107 of 112) is clean. |
+| R | Faults in maths, outputs and layout | Every notebook gets a page (no B1), and at least 95% of the 110 distinct notebooks of corpus A (105 of 110) are clean. |
 | T | Build time at 1,000 notebooks | Projected clean build time for 1,000 notebooks at most 10 minutes on the local machine, limited to four CPUs for both tools, with peak memory within a standard GitHub-hosted runner's. |
 | Z | Output size and file count at 1,000 | At most 100,000 files; no file over 100 MiB. Size feeds P. |
 | P | Fit within GitHub Pages' 1 GB limit | Projected size of the 1,000-notebook site at most 10^9 bytes. |
@@ -175,8 +213,12 @@ on both tools, and the change is recorded. Thresholds do not move.
 - **Measured:** fault counts per code for each page of corpus A (section 3), with the
   reference policy of criterion C in place, as the site would ship. S2 also reports R
   without the policy, for information.
+- **Duplicates:** corpus A holds two pairs of identical files, indices 10 and 78, and 12
+  and 88. Each pair is judged once, under its lower index. Indices 78 and 88 are built,
+  checked for B1, and included in T, Z, P and C, but are left out of the clean count, so
+  R judges 110 notebooks.
 - **Reported:** clean count; count of notebooks with each code; the same by kernel
-  language (python 73, julia 26, matlab 10, r 3); O4 counts.
+  language (of the 110: python 72, julia 26, matlab 10, r 2); O4 counts.
 
 ### T. Build time
 
@@ -188,8 +230,12 @@ on both tools, and the change is recorded. Thresholds do not move.
   `.quarto` and `_freeze`, and what MyST's build writes in `_build`. Deleting MyST's
   `_build` also removes a downloaded theme (`_build/templates`), so the site points at a
   theme folder outside `_build`, or the theme is restored before the clock starts. Time
-  each build with `/usr/bin/time -v`, taking elapsed time and maximum resident set size.
-  Run three times and report the median.
+  each build's elapsed time with `/usr/bin/time -v`. Its maximum resident set size
+  covers one process, not the Node, Deno or Pandoc processes a build starts, so peak
+  memory is taken for the whole process tree: the `memory.peak` of a cgroup v2 group the
+  build runs in alone, or, where that is not available, the sum of resident set sizes
+  over the build's processes, sampled every 100 ms. The same method is used for both
+  tools and recorded. Run three times and report the median.
 - **Where:** one local machine for both tools, not a public runner, because legacy
   builds must not appear in public workflow logs. Each build is limited to the same four
   CPUs (for example with `taskset -c 0-3`), as a standard GitHub-hosted runner for a
@@ -281,9 +327,8 @@ How the test is done:
    The policy carries no `'report-sample'`, so violation reports hold no notebook text.
 6. With the policy in place, four functional checks apply: maths renders on the
    plain control (no M1 or M2), links between pages work, the listing of rule 2 links
-   every notebook, and search finds the plain control. A tool whose settled
-   configuration has no search skips the search check, and search counts in full under
-   W3.
+   every notebook, and search finds the plain control. All four apply to both tools; a
+   site whose search does not work fails the search check.
 
 - **Pass:** no *tool* violation on any page tested, and every functional check that
   applies passes, under the reference policy unchanged. A tool violation on a baseline
@@ -381,22 +426,29 @@ reason is in [`inventory-summary.md`](inventory-summary.md).
 
 ## 7. Proposals for the owner
 
-Each of these is a choice made here, open to the owner's change before S2 begins:
+Each of these is a choice made here. The owner may change any of them before S2 begins,
+by a commit to this file that states the reason.
 
-1. R: at least 95% of corpus A clean (107 of 112), and every notebook built.
+1. R: at least 95% of corpus A's 110 distinct notebooks clean (105 of 110), with each
+   pair of identical files judged once under its lower index, and every notebook built.
 2. R: active content kept (O4) is counted apart from the clean count, and costed as
    sanitiser work (W6).
 3. R: layout checked at 1280 × 800 and 390 × 844.
 4. R: maths judged against Jupyter's rule, so a pair Jupyter typesets and a tool leaves
    raw is a fault.
-5. T: at most 10 minutes for 1,000 notebooks, projected as for size, measured on one
+5. R: an output whose only content to show is a one-line repr in angle brackets is not
+   judged; showing it and leaving it out are both correct, for both tools. The
+   alternative is Jupyter's behaviour, under which it must show: a tool that leaves
+   such outputs out, as the manual theme does, would then have an O1 fault in each of
+   the 13 notebooks that carry one.
+6. T: at most 10 minutes for 1,000 notebooks, projected as for size, measured on one
    local machine limited to four CPUs for both tools.
-6. Z: at most 100,000 files at 1,000 notebooks, and no file over 100 MiB.
-7. P: 1 GB read as 10^9 bytes; the projection is the larger of the corpus B figure and
+7. Z: at most 100,000 files at 1,000 notebooks, and no file over 100 MiB.
+8. P: 1 GB read as 10^9 bytes; the projection is the larger of the corpus B figure and
    the control-only build plus the legacy increment scaled to 1,000.
-8. C: the reference policy, especially `style-src 'unsafe-inline'` (maths output and
+9. C: the reference policy, especially `style-src 'unsafe-inline'` (maths output and
    HTML tables commonly use inline styles) and `img-src https:` (images linked from
    other sites still load); per-page hashes are allowed for the tool's own inline
    scripts only.
-9. W: at most 15 person-days of likely work for the gallery, topic and level pages,
-   search and discussion panel (W1–W4).
+10. W: at most 15 person-days of likely work for the gallery, topic and level pages,
+    search and discussion panel (W1–W4).

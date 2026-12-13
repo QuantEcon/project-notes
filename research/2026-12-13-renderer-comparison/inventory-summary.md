@@ -64,6 +64,13 @@ The three largest: index 111 (7.8 MB); index 49 (5.8 MB); index 98 (5.0 MB).
 
 Notebooks with no stored outputs at all: 5 (12, 27, 41, 88, 96). They are rendered without execution, so their pages show code and prose only.
 
+| Column | Outputs counted | Total | Notebooks | Indices |
+|---|---|---|---|---|
+| `out_repr_only` | No HTML, image, LaTeX or markdown; `text/plain` is a one-line repr in angle brackets | 49 | 13 | 2, 7, 9, 14, 28, 44, 48, 49, 57, 99, 101, 102, 111 |
+| `out_plain_empty` | No HTML, image, LaTeX or markdown; `text/plain` is empty | 6 | 1 | 87 |
+| `out_stream_ansi` | Stream with ANSI escape codes | 1366 | 8 | 8, 54, 61, 63, 70, 75, 98, 99 |
+| `out_stream_long` | Stream over 25,000 characters | 2 | 1 | 47 |
+
 ## MIME types in outputs
 
 From `execute_result` and `display_data` outputs; one output usually carries several types.

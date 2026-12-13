@@ -57,6 +57,10 @@ MIME_RE = re.compile(r"[a-z0-9][a-z0-9.+-]*/[a-z0-9][a-z0-9.+_-]*", re.I)
 # Output payloads that are markup a browser would parse.
 MARKUP_MIME = ("text/html", "image/svg+xml", "text/markdown")
 OUTPUT_TYPES = ("stream", "execute_result", "display_data", "error")
+# A `text/plain` that is one line in angle brackets, as the manual theme's isBareRepr
+# tests it (themes/manual/app/outputs.ts): an object's default repr.
+BARE_REPR = re.compile(r"<[^<>\n]+>")
+LONG_STREAM = 25000  # characters; mystmd writes longer output content to its own file
 SAMPLE_SEED = "12"  # QuantEcon/project-notes#12, the task this inventory serves
 
 # --- markdown: code removal, maths markers, markup -------------------------
@@ -326,9 +330,19 @@ def inspect_notebook(path):
                 row[f"out_{otype}" if otype in OUTPUT_TYPES else "out_other"] += 1
                 if not isinstance(out, dict):
                     continue
+                if otype == "stream":
+                    stream = text_of(out.get("text"))
+                    row["out_stream_ansi"] += int("\x1b[" in stream)
+                    row["out_stream_long"] += int(len(stream) > LONG_STREAM)
                 row["output_bytes"] += len(json.dumps(
                     out, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode())
                 data = out.get("data") if otype in ("execute_result", "display_data") else None
+                if isinstance(data, dict) and "text/plain" in data and not any(
+                        k in ("text/html", "text/latex", "text/markdown")
+                        or k.startswith("image/") for k in data):
+                    plain = text_of(data["text/plain"]).strip()
+                    row["out_plain_empty"] += int(not plain)
+                    row["out_repr_only"] += int(bool(BARE_REPR.fullmatch(plain)))
                 for mime, value in (data.items() if isinstance(data, dict) else ()):
                     if not MIME_RE.fullmatch(mime):
                         row["mime_malformed"] += 1
@@ -357,7 +371,8 @@ HEAD = ["index", "parse_status", "nbformat", "language", "language_version",
         "file_bytes_2sf", "cells_code", "cells_markdown", "cells_raw", "cells_other",
         "cells_with_tags", "out_stream", "out_execute_result", "out_display_data",
         "out_error", "out_other", "output_bytes_2sf"]
-TAIL = ["mime_malformed", "widget_state", "out_script", "out_on_attr", "out_iframe",
+TAIL = ["out_repr_only", "out_plain_empty", "out_stream_ansi", "out_stream_long",
+        "mime_malformed", "widget_state", "out_script", "out_on_attr", "out_iframe",
         "md_script", "md_on_attr", "md_iframe", "md_math_inline_jupyter",
         "md_math_display_jupyter", "md_math_inline_pandoc", "md_math_display_pandoc",
         "md_tex_begin_unmatched", "attachments", "import_regex_cells", "imports_withheld",
@@ -556,6 +571,21 @@ def summary(rows, mime_columns, commit, file_groups, cell_groups, withheld):
             f"Notebooks with no stored outputs at all: {len(no_outputs)} "
             f"({indices(no_outputs)}). They are rendered without execution, so their "
             "pages show code and prose only.",
+            ""]
+    special = [
+        ("`out_repr_only`", "No HTML, image, LaTeX or markdown; `text/plain` is a "
+         "one-line repr in angle brackets"),
+        ("`out_plain_empty`", "No HTML, image, LaTeX or markdown; `text/plain` is empty"),
+        ("`out_stream_ansi`", "Stream with ANSI escape codes"),
+        ("`out_stream_long`", f"Stream over {LONG_STREAM:,} characters"),
+    ]
+    special_rows = []
+    for col, what in special:
+        hits = [r["index"] for r in ok if r.get(col.strip("`"))]
+        special_rows.append((col, what, sum(r.get(col.strip("`"), 0) for r in ok),
+                             len(hits), indices(hits)))
+    out += [table(["Column", "Outputs counted", "Total", "Notebooks", "Indices"],
+                  special_rows),
             "",
             "## MIME types in outputs",
             "",

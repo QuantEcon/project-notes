@@ -1,3 +1,5 @@
+> **Superseded.** Kept as dated evidence from the review of 13 December 2026. The current design is [`docs/design.md`](../../docs/design.md); the plan is the project tracker.
+
 # QuantEcon Notes: project plan
 
 Status: draft. Decisions in section 10 were taken on 2026-12-13. Last updated 2026-12-13.

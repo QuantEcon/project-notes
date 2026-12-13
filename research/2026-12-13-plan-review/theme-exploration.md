@@ -1,8 +1,10 @@
+> **Superseded.** Kept as dated evidence from the review of 13 December 2026. The current design is [`docs/design.md`](../../docs/design.md); the plan is the project tracker.
+
 # QuantEcon Notes: theme plan
 
 Status: draft for team discussion. Last updated 2026-12-13.
 
-Companion to [PLAN.md](PLAN.md). That document covers the site as a whole; this one covers the custom MyST
+Companion to [PLAN.md](plan-before-review.md). That document covers the site as a whole; this one covers the custom MyST
 theme that makes it look and behave like its own site.
 
 ## 1. Summary

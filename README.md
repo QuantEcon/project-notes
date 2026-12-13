@@ -11,7 +11,7 @@ and its content will live in `QuantEcon/notes`, created when building starts.
 
 | What | Where |
 |---|---|
-| The plan, its order and its state | The project tracker issue and its sub-issues, under [Issues](https://github.com/QuantEcon/project-notes/issues) |
+| The plan, its order and its state | The project tracker, [issue 29](https://github.com/QuantEcon/project-notes/issues/29), and its sub-issues |
 | What is being built, and why | [`docs/design.md`](docs/design.md) |
 | Evidence: what was reviewed and found | [`research/`](research/), one dated folder per review |
 | Ideas not yet scheduled | Issues with no parent, labelled `enhancement` |

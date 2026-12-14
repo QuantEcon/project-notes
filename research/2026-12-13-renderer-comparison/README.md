@@ -6,17 +6,20 @@ and Quarto, and a static inventory of the legacy notebooks. The owner's decision
 QuantEcon/project-notes#43.
 
 The criteria and the inventory were committed before any notebook was rendered with
-either tool. The criteria are the rules S2 follows. A change before S2 starts is a commit
-to `criteria.md` that states its reason; a change after S2 starts is recorded as a
-deviation in the results. S2's results go in this folder too, in new files, as
-`criteria.md` section 2 sets out. This folder is a dated research record, not a status
-log.
+either tool. The criteria are the rules S2 follows. Before S2 starts, they change only by
+the owner's decision, in a commit to `criteria.md` that states the reason. S2 starts with
+its first build of any kind, the settling site included. After that, criteria,
+thresholds and rules do not change, and results are reported against them as committed;
+the only deviation allowed is for a criterion that cannot be measured as written, applied
+to both tools (`criteria.md`, section 2, rule 1). S2's results go in this folder too, in
+new files, as `criteria.md` section 2 sets out. This folder is a dated research record,
+not a status log.
 
 ## Files
 
 | File | Contents |
 |---|---|
-| [`criteria.md`](criteria.md) | The pass criteria, the fault taxonomy, the method S2 follows, how results become a recommendation, and the thresholds proposed for the owner. |
+| [`criteria.md`](criteria.md) | The pass criteria, the fault taxonomy, the method S2 follows, how results become a provisional recommendation, the owner's checklist for the verification sample, and the thresholds proposed for the owner. |
 | [`inventory.py`](inventory.py) | The script that reads each notebook as JSON and writes the two files below. Python standard library only. |
 | [`inventory.csv`](inventory.csv) | One row per notebook, keyed by index number. Columns are defined below. |
 | [`inventory-summary.md`](inventory-summary.md) | Aggregates, the three largest notebooks, duplicates and the verification sample. Generated; do not edit by hand. |
@@ -105,7 +108,7 @@ from ten notebooks.
 | `out_script`, `out_on_attr`, `out_iframe` | In `text/html`, `image/svg+xml` and `text/markdown` outputs: `<script` elements, `on...=` event-handler attributes inside tags, and `<iframe` elements. |
 | `md_script`, `md_on_attr`, `md_iframe` | The same, in markdown cells outside code blocks and code spans. |
 | `md_images_remote` | Images in markdown cells, outside code, loaded from another site: `![...](http...)` or `<img src="http...">`, protocol-relative included. |
-| `md_math_inline_jupyter`, `md_math_display_jupyter` | Inline and display maths as Jupyter finds it: a port of JupyterLab's `removeMath`, which takes `$...$` with or without spaces inside, `$$...$$`, `\\(...\\)`, `\\[...\\]` and any `\begin{...}` environment, within one paragraph. They predict what the Jupyter reference typesets (`criteria.md`, section 3). |
+| `md_math_inline_jupyter`, `md_math_display_jupyter` | Inline and display maths by JupyterLab's rule: a port of its `removeMath`, which takes `$...$` with or without spaces inside, `$$...$$`, `\\(...\\)`, `\\[...\\]` and any `\begin{...}` environment, within one paragraph. They estimate what Jupyter typesets; the reference, nbconvert, finds maths with its own parser, so S2 judges against its page (`criteria.md`, section 3). |
 | `md_math_inline_pandoc` | Inline maths outside code by Pandoc's default rule, which takes only dollars: no space inside either dollar, no digit after the closing one. `\(...\)` is not counted, as Pandoc takes it only with an extension that is off by default for markdown and ipynb input. |
 | `md_math_display_pandoc` | Display maths outside code: `$$...$$`, and any `\begin{...}...\end{...}` environment outside dollars, such as a bare `pmatrix` or `cases`, which Pandoc reads as raw TeX. `\[...\]` is not counted, for the same reason as `\(...\)`. |
 | `md_tex_begin_unmatched` | A `\begin{` left in markdown outside maths, with no matching `\end`. |
@@ -129,8 +132,8 @@ Maths markers are estimates for comparing expected and rendered maths, not a ful
   No markdown cell has script, handlers or iframes.
 - 13 notebooks have outputs whose only content to show is a one-line repr, 49 in all;
   8 have streams with ANSI colour codes; one has streams over 25,000 characters.
-- By Jupyter's rule, 83 notebooks have inline maths and 70 have display maths. In 17
-  notebooks Jupyter's rule finds more inline maths than Pandoc's, 393 pairs in all, and
+- By JupyterLab's rule, 83 notebooks have inline maths and 70 have display maths. In 17
+  notebooks JupyterLab's rule finds more inline maths than Pandoc's, 393 pairs in all, and
   in 2 Pandoc's finds more, 9 in all. Pandoc rejects, for one, a pair with spaces inside
   the dollars.
 - Five notebooks have no stored outputs. Two pairs are identical files: indices 10 and

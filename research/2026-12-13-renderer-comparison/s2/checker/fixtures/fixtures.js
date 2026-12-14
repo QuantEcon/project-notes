@@ -67,6 +67,9 @@ const quarto = {
   cell: (src, out) => '<div class="cell"><div class="code-copy-outer-scaffold"><div class="sourceCode cell-code">'
     + `<pre class="sourceCode python code-with-copy"><code class="sourceCode python">${src}</code></pre></div>`
     + `<button title="Copy to Clipboard" class="code-copy-button">Copy</button></div>${out}</div>`,
+  // A cell in a language Pandoc cannot highlight (a kernelspec language such as
+  // python3, python2 or imatlab): no sourceCode class and no copy button.
+  plainCell: (lang, src, out) => `<div id="cell-1" class="cell"><pre class="${lang} cell-code"><code>${esc(src)}</code></pre>${out}</div>`,
   stream: (t) => `<div class="cell-output cell-output-stdout"><pre><code>${esc(t)}</code></pre></div>`,
   text: (t) => `<div class="cell-output cell-output-display"><pre><code>${esc(t)}</code></pre></div>`,
 };
@@ -438,5 +441,15 @@ add('reference failed: only faults that need no reference', {
   nb: nb(md('Words the tool drops.'), code('w', WIDGET)), ref: null,
   tool: page(cell('w', WIDGET_SCRIPT)), expect: { O4: 1, O5: 1 },
 });
+
+// Code input in a language Pandoc cannot highlight, as Quarto writes it.
+add('code Quarto cannot highlight, and nbconvert', { sel: real('quarto'), refSel: real('reference'), nb: ADDED_NB,
+  tool: quarto.page(quarto.header('First heading') + '<p>Paragraph one.</p>'
+    + `<section>${quarto.h(2, 'second-heading', 'Second heading')}<p>Paragraph two.</p>`
+    + `<section>${quarto.h(3, 'third-heading', 'Third heading')}<p>Paragraph three.</p>`
+    + quarto.plainCell('python3', 'print("out")', quarto.stream('out\n'))
+    + quarto.plainCell('python3', '21 * 2', quarto.text('42'))
+    + '</section></section>'),
+  ref: addedRef(true, true) });
 
 module.exports = { FIXTURES: F, FX, PNG };

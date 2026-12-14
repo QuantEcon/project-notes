@@ -15,7 +15,7 @@ Notes has no accounts and no sign-in of its own. It is a set of web pages.
 - **Hosting.** The site is hosted on GitHub Pages. GitHub records visitors' internet
   addresses for security, under GitHub's own privacy statement.
 - **Analytics.** The site follows QuantEcon's analytics standard
-  (QuantEcon/meta#329), including how it asks for your consent.
+  (QuantEcon/meta#329), including its approach to consent.
   **[Placeholder: what is measured, by which service, and for how long it is kept.]**
   No view counts are shown on pages.
 - **Running a notebook.** If you open a notebook in Colab, you leave Notes for a Google
@@ -66,7 +66,7 @@ and whether these are published.]**
 
 ## Your email
 
-Your email is stored only in the private repository. It is never put in the public
+Notes keeps your email only in the private repository. It is never put in the public
 one. The upload service and the mail service handle it on the way.
 
 It is used to:
@@ -88,11 +88,13 @@ Notes.]**
 ## When you submit by pull request
 
 A pull request is public from the start, by your own choice. Your GitHub username, your
-fork and everything in your files can be seen by anyone. You give Notes no email this
-way. GitHub tells you about activity on your pull request and your notebook's thread.
+fork and everything in your files can be seen by anyone. Notes does not ask for your
+email this way. GitHub tells you about activity on your pull request and your
+notebook's thread.
 
 The commits in your pull request carry the name and email set in your git settings.
-GitHub lets you use a private address instead, if you set it up first.
+Anyone can see them, and they stay with the pull request on `QuantEcon/notes` even if
+it is declined. GitHub lets you use a private address instead, if you set it up first.
 
 ## Who reads your notebook before it is published
 
@@ -149,7 +151,7 @@ deleted, and who answers.]**
 ## Questions for the project owner
 
 - Which organisation is legally responsible for this data, and what is its contact? (design §9)
-- May notebook text go to a model provider, and which one? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
+- May notebook text go to a model provider, and which one? If so, where does it handle the text, and does it keep the text or learn from it? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
 - Does this note need outside review before the form goes live? ([#42](https://github.com/QuantEcon/project-notes/issues/42))
 - How long are submitters' emails kept? (design §5.1 says this note states it)
 - Where are the under-18 declaration and the permission confirmation kept, and for how long? (design §5.1)

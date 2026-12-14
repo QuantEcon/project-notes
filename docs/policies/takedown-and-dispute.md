@@ -26,9 +26,10 @@ You can ask for a takedown if, for example:
 If you are the author of a published notebook and want it removed:
 **[Placeholder: whether an author may withdraw a published notebook at any time.]**
 
-You can delete a comment you wrote yourself on GitHub at any time. It leaves the
-notebook page the next time the site is rebuilt, which happens at least once a day. A
-copy of the thread kept in Notes' private repository may still hold it.
+You can delete a comment you wrote yourself on GitHub, unless the thread has been
+locked; then ask us to remove it. It leaves the notebook page the next time the site is
+rebuilt, which happens at least once a day. A copy of the thread kept in Notes' private
+repository may still hold it.
 **[Placeholder: whether deleted comments are removed from that copy.]**
 
 ## What to put in your request
@@ -81,12 +82,17 @@ A takedown covers each place that Notes controls where a copy can be:
 
 ### Copies outside Notes
 
-Notes cannot remove copies held by others:
+Copies held by others are outside Notes' control:
 
 - Copies in other people's forks, clones and downloads of the repository.
 - A notebook submitted by pull request stays in its author's fork.
 - A linked notebook stays in its author's own repository. We remove only our copy.
 - Copies kept by search engines and web archives.
+- Feed readers that have already fetched the site's feed of new notebooks.
+- Emails already sent: GitHub's notification emails, and Notes' own emails about new
+  comments, may still hold a comment's text after it is deleted.
+- Records kept by the mail service and by the host of the upload service.
+  **[Placeholder: what these services keep, and whether Notes can have it deleted.]**
 - Copies others made under the notebook's licence. The licence lets people reuse the
   work, and taking it off Notes does not undo that.
 - A copy kept by a model provider, if one reads submissions
@@ -122,6 +128,7 @@ If two people disagree about who wrote a notebook or who should be credited:
 ## Questions for the project owner
 
 - Who is the named contact, and by what route (email, form or both)? (design §9)
+- Should Notes confirm every request it receives and give a reason for every decision, as steps 1 and 4 propose? (design §9)
 - What is the response time? The five working days in design §5.4 is for new submissions, not takedowns.
 - May an author withdraw a published notebook at any time, given its open licence? (design §4.4)
 - Is an item hidden at once while an urgent request is looked into? (design §9)
@@ -134,6 +141,7 @@ If two people disagree about who wrote a notebook or who should be credited:
 - Are previews removed in a takedown, and how long are previews kept otherwise? (design §7)
 - Are the private copies (intake submission, email, thread export, legacy review report) removed too? (design §3, §6.2, §8)
 - Does a takedown of a legacy notebook also cover `QuantEcon/notebook-gallery`, its history and the backup's record? (design §3, §8)
+- What do the mail service and the upload host keep, and can Notes have it deleted? (design §1, §5.1)
 - Does a model provider keep submitted text, and can Notes have it deleted? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
 - Should Notes threads use GitHub's "Report content" button? (design §6.2; also asked on the code of conduct)
 - How does someone dispute a takedown or conduct decision, by when, and who decides while one maintainer does everything? (design §9)

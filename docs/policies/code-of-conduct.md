@@ -66,8 +66,9 @@ person affected to report it.
 
 **[Placeholder: whether the name of the person who reports is kept private.]**
 
-If a notebook or comment shows personal data, or someone may be at risk, ask for it to
-be removed at once through the [takedown and dispute](takedown-and-dispute.md) page.
+If a notebook or comment shows personal data, or someone may be at risk, ask straight
+away for it to be removed through the [takedown and dispute](takedown-and-dispute.md)
+page.
 
 ## What happens next
 
@@ -84,6 +85,7 @@ If you disagree with a decision made about you, see
 ## Questions for the project owner
 
 - Should this code adopt or point to an existing one, such as QuantEcon's own or the Contributor Covenant? (design §9)
+- §9 says "submissions and discussion": should the code also cover emails and other contact with the people who run Notes? (design §9)
 - Who is the contact for conduct reports, and is it the same as the takedown contact? (design §9)
 - Should Notes threads use GitHub's "Report content" button and other moderation tools? (design §6.2)
 - Is the name of a person who reports kept private? (design §9)

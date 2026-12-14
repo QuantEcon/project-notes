@@ -75,7 +75,8 @@ changes or goes away.
    published notebook already are reviewed first.
 4. **Published.** Your notebook is added to `QuantEcon/notes`, its discussion thread
    opens, and you are told.
-5. **Declined.** You are told why. A declined form submission is deleted.
+5. **Declined.** You are told why. A declined form submission is deleted. A declined
+   pull request is closed but stays public.
 
 If you disagree with the result, reply on your pull request or to the email that told
 you the outcome. A maintainer decides.

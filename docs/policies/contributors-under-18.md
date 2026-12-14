@@ -56,6 +56,8 @@ repository. It is used to tell you the outcome and about new comments.
 **[Placeholder: whether comment notices go to every form author, or only to those with
 no GitHub account.]** See the [privacy note](privacy.md).
 
+## Agreement from a parent or guardian
+
 **[Placeholder: whether a parent's or guardian's agreement is needed, and how it is
 given.]**
 
@@ -63,7 +65,8 @@ given.]**
 
 - **Pull requests** are public from the start and show your GitHub username. Each
   commit also carries the name and email from your git settings, and anyone can see
-  them. GitHub lets you use a private address instead, if you set it up first. The
+  them. GitHub lets you use a private address instead, if you set it up first. Set
+  your git name to your first name or pseudonym too, before your first commit. The
   under-18 question is asked on the upload form only.
   **[Placeholder: how the naming rule applies to someone under 18 who uses a pull
   request.]**
@@ -81,7 +84,7 @@ student agrees.]**
 ## Having something removed
 
 You, or your parent or guardian, can ask at any time for your notebook or your name to
-be removed. Whether it is removed, and how fully, is set out on the
+be removed. Whether it is removed, and how fully, will be set out on the
 [takedown and dispute](takedown-and-dispute.md) page. Copies that others have already
 made cannot be removed.
 

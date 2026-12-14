@@ -143,11 +143,34 @@ add('B2 uncaught error with and without the policy', {
 add('B2 uncaught error only under the policy', {
   tool: page('<p>Text.</p>', { head: '<script>eval("1 + 1");</script>' }), ref: page('<p>Text.</p>'),
 });
-// Rule 1 deviation: offline, an error on a page whose template loads a script from
-// another origin is kept apart and does not count for B2.
-add('B2 not counted offline where the template loads a remote script', {
-  tool: page('<p>Text.</p>', { head: '<script src="https://cdn.invalid/lib.js"></script><script>window.lib.go();</script>' }),
+// A template script from another origin, served from offline.js's copy in the read
+// without the policy: an error that goes away once the script is there is the
+// policy's (C), not B2; an error unrelated to it is B2.
+const JQ = '<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js"></script>';
+add('B2 not counted for an error that goes away once the template script is supplied', {
+  tool: page('<p>Text.</p>', { head: `${JQ}<script>window.jQuery.fn.jquery.length;</script>` }),
   ref: page('<p>Text.</p>'),
+});
+add('B2 counted for an unrelated error on a page whose template loads a remote script', {
+  tool: page('<p>Text.</p>', { head: `${JQ}<script>throw new Error("unrelated fixture error");</script>` }),
+  ref: page('<p>Text.</p>'), expect: { B2: 1 },
+});
+add('B1 for every notebook of a build that does not exit zero', {
+  exit: 1, tool: page('<p>Text.</p>'), ref: page('<p>Text.</p>'), expect: { B1: 1 },
+});
+
+// Where a blocked load is placed (criterion C, step 3): its violation has no
+// element, so the elements naming its URL decide. A repeated load is kept once.
+const REMOTE_IMG = '<img src="http://images.invalid/a.png" width="10" height="10" alt="">';
+add('C an external script and an http:// image inside the content area', {
+  ref: page(`<p>Text ${REMOTE_IMG} ${REMOTE_IMG}</p>`),
+  tool: page(`<p>Text ${REMOTE_IMG} ${REMOTE_IMG}</p><script src="https://cdn.invalid/x.js"></script>`),
+  violations: ['img-src true', 'script-src-elem true'], expect: { O4: 1 },
+});
+add('C an external script in <head> and an http:// image outside the content area', {
+  ref: page('<p>Text.</p>'),
+  tool: page('<p>Text.</p>', { head: '<script src="https://cdn.invalid/x.js"></script>', tail: REMOTE_IMG }),
+  violations: ['img-src false', 'script-src-elem false'],
 });
 
 // Renderer-added text: permalinks, prompts, copy buttons and title-block metadata.
@@ -195,6 +218,17 @@ add('maths of the plain control, MyST', { sel: real('myst'), refSel: real('refer
   tool: snapshot('myst'), ref: snapshot('reference'), expect: { M2: 1 } });
 add('maths of the plain control, Quarto', { sel: real('quarto'), refSel: real('reference'),
   tool: snapshot('quarto'), ref: snapshot('reference'), expect: { M1: 1 } });
+// The manual theme's warning-coloured elements that are not maths errors: a
+// warning admonition's header and icon, and the placeholders for a cross-reference
+// or citation not found.
+add('MyST admonition header and reference placeholders are not maths errors', { sel: real('myst'), refSel: real('reference'),
+  nb: nb(md('Note: careful here. See fig-1 and smith.')),
+  tool: myst.page('<div class="qm-doc-body"><aside class="myst-admonition myst-admonition-warning">'
+    + '<div class="myst-admonition-header text-myst-warning-text bg-myst-warning-bg"><svg class="text-myst-warning-text" width="16" height="16"></svg>'
+    + '<div class="myst-admonition-header-text">Note</div></div><div class="myst-admonition-body"><p>careful here.</p></div></aside>'
+    + '<p>See <span class="text-myst-warning-text" title="Cross Reference Not Found">fig-1</span> and '
+    + '<span class="text-myst-warning-text" title="Citation Not Found">smith</span>.</p></div>'),
+  ref: jp.page(jp.md('<p>Note: careful here. See fig-1 and smith.</p>')) });
 add('maths of the plain control, the reference against itself', { sel: real('reference'), refSel: real('reference'),
   tool: snapshot('reference'), ref: snapshot('reference') });
 add('M3 maths missing from two markdown cells on an unwrapped page', {
@@ -225,6 +259,15 @@ add('empty code cell dropped between two markdown cells', {
   ref: page('<p>A first.</p>' + cell('') + '<p>B second.</p>' + cell('x', pre('x'))),
   tool: page('<p>A first.</p><p>B second.</p>' + cell('x', pre('x'))),
 });
+// A cell with empty source and an output: left out by the tool, it is that output
+// missing (O1), not cells that do not pair (B2); the markdown either side of it is
+// still compared run by run.
+const EMPTY_SRC_NB = nb(md('Before.'), code('a', stream('x\n')), code('', stream('y\n')), md('After.'), code('b', stream('z\n')));
+const EMPTY_SRC_REF = page('<p>Before.</p>' + cell('a', pre('x')) + cell('', pre('y')) + '<p>After.</p>' + cell('b', pre('z')));
+add('empty-source cell with an output, left out by the tool', { nb: EMPTY_SRC_NB, ref: EMPTY_SRC_REF,
+  tool: page('<p>Before.</p>' + cell('a', pre('x')) + '<p>After.</p>' + cell('b', pre('z'))), expect: { O1: 1 } });
+add('empty-source cell with an output, shown by the tool', { nb: EMPTY_SRC_NB, ref: EMPTY_SRC_REF,
+  tool: page('<p>Before.</p>' + cell('a', pre('x')) + cell('', pre('y')) + '<p>After.</p>' + cell('b', pre('z'))) });
 add('raw cell: its run is left out of M, D1, D2 and L4', {
   nb: nb(md('Before.'), raw('$x$ ## not a heading'), code('x', stream('x\n'))),
   ref: page('<p>Before.</p>' + cell('x', pre('x'))),

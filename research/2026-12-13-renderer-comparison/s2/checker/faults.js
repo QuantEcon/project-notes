@@ -155,15 +155,61 @@ function cellOutputFaults(nbCell, refCell, toolCell, f) {
   });
 }
 
+// --- pairing cells -------------------------------------------------------------
+
+const EMPTY_CELL = { input: '', blocks: [] };
+
+// Pairs a page's code cells with the notebook's, in order. A notebook cell with
+// empty source may be missing from the page (a tool may leave it out); a page cell
+// is taken for it only if its input is empty and enough page cells remain for the
+// cells with source after it. Returns, for each notebook cell, the page cell's
+// index or -1, or null where the cells cannot be paired.
+function alignCells(cells, nbCells) {
+  const after = new Array(nbCells.length + 1).fill(0);
+  for (let j = nbCells.length - 1; j >= 0; j -= 1) after[j] = after[j + 1] + (nbCells[j].source.trim() ? 1 : 0);
+  const out = [];
+  let p = 0;
+  for (let j = 0; j < nbCells.length; j += 1) {
+    if (nbCells[j].source.trim()) {
+      if (p >= cells.length) return null;
+      out.push(p++);
+    } else if (p < cells.length && !cells[p].input.trim() && cells.length - p > after[j + 1]) {
+      out.push(p++);
+    } else {
+      out.push(-1);
+    }
+  }
+  return p === cells.length ? out : null;
+}
+
+const joinRuns = (runs) => ({
+  text: runs.map((r) => r.text).join('\n\n'),
+  maths: runs.reduce((n, r) => n + r.maths, 0),
+  errors: runs.reduce((n, r) => n + r.errors, 0),
+  images: runs.flatMap((r) => r.images),
+});
+// A page's markdown runs (one before its first code cell, one after each), joined
+// where a cell lies between them that the other page does not show.
+function runsByCommonCells(runs, al, common) {
+  const groups = [[runs[0]]];
+  al.forEach((p, j) => {
+    if (p < 0) return;
+    if (common[j]) groups.push([runs[p + 1]]); else groups[groups.length - 1].push(runs[p + 1]);
+  });
+  return groups.map((g) => joinRuns(g.filter(Boolean)));
+}
+
 // --- one notebook ------------------------------------------------------------
 
 // tool, ref: page models with { status, model, errorsBoth, layout, styles };
 // nb: classifyNotebook() result; plainActive: active-content signatures on the
-// tool's plain control page. Returns { counts, notes }.
-function notebookFaults({ tool, ref, nb, plainActive }) {
+// tool's plain control page; buildExit: the build's exit code, where a build that
+// does not exit zero gives every notebook B1. Returns { counts, notes }.
+function notebookFaults({ tool, ref, nb, plainActive, buildExit }) {
   const f = Object.fromEntries(CODES.map((c) => [c, 0]));
   const notes = [];
-  if (!tool || tool.missing) { f.B1 = 1; return { counts: f, notes: ['no page'] }; }
+  if (buildExit) { f.B1 = 1; notes.push('build failed'); }
+  if (!tool || tool.missing) { f.B1 = 1; notes.push('no page'); return { counts: f, notes }; }
   const tm = tool.model;
   const refOk = ref && !ref.missing && ref.status < 400 && ref.model && ref.model.contentFound;
   if (!refOk) notes.push('reference failed');
@@ -193,32 +239,44 @@ function notebookFaults({ tool, ref, nb, plainActive }) {
   const tCells = tm.cells.filter((c) => !c.setAside);
   const ansiTool = tCells.filter((c) => count(c.blocks.map((b) => b.text).join('\n'), ANSI_SHOWN) > 0).length;
 
+  const tAl = alignCells(tCells, nb.cells);
+
   // O5 from the data alone, where the reference failed.
   if (!refOk) {
-    if (tCells.length === nb.cells.length) {
+    if (tAl) {
       const g = { O1: 0, O3: 0, O5: 0 };
-      tCells.forEach((c, j) => cellOutputFaults(nb.cells[j], null, c, g));
+      nb.cells.forEach((nc, j) => cellOutputFaults(nc, null, tAl[j] >= 0 ? tCells[tAl[j]] : EMPTY_CELL, g));
       f.O5 += g.O5;
     }
     f.O2 += ansiTool;
     return { counts: f, notes };
   }
 
+  // The cells pair through the notebook's cell list where both pages' cells pair
+  // with it, so that an empty-source cell one page leaves out is judged as that
+  // cell's outputs (O1), not as cells that do not pair (B2); else they pair where
+  // the pages show as many cells.
   const rm = ref.model;
   const rCells = rm.cells.filter((c) => !c.setAside);
-  const paired = tCells.length === rCells.length;
+  const rAl = alignCells(rCells, nb.cells);
+  const viaNb = !!(tAl && rAl);
+  const paired = viaNb || tCells.length === rCells.length;
   if (!paired) { f.B2 += 1; notes.push(`cells ${tCells.length} vs ${rCells.length}`); }
 
   // Markdown runs: compared run by run where the cells pair, else as one run.
-  const merge = (runs) => [{
-    text: runs.map((r) => r.text).join('\n\n'),
-    maths: runs.reduce((n, r) => n + r.maths, 0),
-    errors: runs.reduce((n, r) => n + r.errors, 0),
-    images: runs.flatMap((r) => r.images),
-  }];
-  const tRuns = paired ? tm.runs : merge(tm.runs);
-  const rRuns = paired ? rm.runs : merge(rm.runs);
-  const skip = new Set(paired ? nb.rawRuns : (nb.rawRuns.length ? [0] : []));
+  let tRuns; let rRuns; let skip;
+  if (viaNb) {
+    const common = nb.cells.map((_, j) => tAl[j] >= 0 && rAl[j] >= 0);
+    tRuns = runsByCommonCells(tm.runs, tAl, common);
+    rRuns = runsByCommonCells(rm.runs, rAl, common);
+    // The notebook's run k (after its k-th cell) falls in the run after the cells
+    // both pages show before it.
+    skip = new Set(nb.rawRuns.map((k) => common.slice(0, k).filter(Boolean).length));
+  } else if (paired) {
+    tRuns = tm.runs; rRuns = rm.runs; skip = new Set(nb.rawRuns);
+  } else {
+    tRuns = [joinRuns(tm.runs)]; rRuns = [joinRuns(rm.runs)]; skip = new Set(nb.rawRuns.length ? [0] : []);
+  }
   rRuns.forEach((rr, i) => {
     const tr = tRuns[i] || { text: '', maths: 0, errors: 0, images: [] };
     // O2 for markdown images (one per broken image) and U+FFFD (one per run)
@@ -242,13 +300,10 @@ function notebookFaults({ tool, ref, nb, plainActive }) {
 
   if (!paired) { f.O2 += ansiTool; return { counts: f, notes }; }
 
-  // Outputs are judged against the notebook's cells only where those pair too.
-  const nbPaired = nb.cells.length === tCells.length;
-  if (!nbPaired) notes.push(`notebook cells ${nb.cells.length} vs ${tCells.length}`);
-  tCells.forEach((tc, j) => {
-    const rc = rCells[j];
+  // Code input and shown text, cell by cell; outputs are judged against the
+  // notebook's cells only where the cells pair through them.
+  const compare = (tc, rc) => {
     if (!squash(tc.input).includes(squash(rc.input))) f.D3 += 1;
-    if (nbPaired) cellOutputFaults(nb.cells[j], rc, tc, f);
     const tText = tc.blocks.map((b) => b.text).join('\n');
     const rText = rc.blocks.map((b) => b.text).join('\n');
     const broken = (c) => c.blocks.reduce((n, b) => n + b.images.filter((x) => !x.ok).length, 0);
@@ -259,8 +314,19 @@ function notebookFaults({ tool, ref, nb, plainActive }) {
     if (rc.blocks.some((b) => b.markup) && count(tText, tags) > count(rText, tags)) f.O2 += 1;
     if (count(tText, ANSI_SHOWN) > count(rText, ANSI_SHOWN)) f.O2 += 1;
     if (count(tText, /\uFFFD/g) > count(rText, /\uFFFD/g)) f.O2 += 1;
-  });
+  };
+  if (viaNb) {
+    nb.cells.forEach((nc, j) => {
+      const tc = tAl[j] >= 0 ? tCells[tAl[j]] : EMPTY_CELL;
+      const rc = rAl[j] >= 0 ? rCells[rAl[j]] : null;
+      compare(tc, rc || EMPTY_CELL);
+      cellOutputFaults(nc, rc, tc, f);
+    });
+  } else {
+    notes.push(`notebook cells ${nb.cells.length} vs ${tCells.length}`);
+    tCells.forEach((tc, j) => compare(tc, rCells[j]));
+  }
   return { counts: f, notes };
 }
 
-module.exports = { CODES, notebookFaults, texCounts, markers, words, missingWords, clean, squash };
+module.exports = { CODES, notebookFaults, alignCells, texCounts, markers, words, missingWords, clean, squash };

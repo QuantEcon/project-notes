@@ -3,7 +3,8 @@
 
 Standard library only. It never prints a notebook's text or a build log line:
 only exit codes, times, sizes and counts. Paths to the tools come from the
-environment (see TOOLS below).
+environment (see TOOLS below); S2_RUN_LIMIT sets a wall-clock limit for one
+build, in seconds (see LIMIT_S).
 
   build.py prepare TOOL INPUTS SITE      copy notebooks and configuration into SITE
   build.py run TOOL SITE OUT.json        clean, then build once, timed (T)
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -38,6 +40,11 @@ TOOLS = {
 }
 CPUS = "0-3"  # four CPUs for every timed build (criterion T)
 NO_NETWORK = ["unshare", "-n", sys.executable, "-I", str(HERE / "lo-up-exec.py")]
+# A wall-clock limit for one build, in seconds; 0 means none. A build still running
+# at the limit is killed with its whole process tree and recorded as killed. Like
+# any failed build it fails T, Z and P; the limit only stops a build that would
+# otherwise not end. It is a measurement guard, not a tool setting.
+LIMIT_S = float(os.environ.get("S2_RUN_LIMIT", "0"))
 
 
 def notebooks(folder):
@@ -188,11 +195,13 @@ def run(tool, site, out):
     clean(tool, site)
     timefile = site.parent / f".{site.name}.time"
     cmd = ["/usr/bin/time", "-v", "-o", str(timefile), "taskset", "-c", CPUS] + NO_NETWORK + command(tool)
-    peak, done, foreign = [0], threading.Event(), set()
+    peak, done, foreign, killed = [0], threading.Event(), set(), [False]
     load_start = load1()
     start = time.monotonic()
     env = dict(os.environ, QUARTO_PYTHON=TOOLS["quarto_python"]) if tool == "quarto" else None
-    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    # With a limit, the build gets its own process group, so that it can be killed whole.
+    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                            start_new_session=bool(LIMIT_S))
 
     def sample():
         while not done.is_set():
@@ -200,6 +209,17 @@ def run(tool, site, out):
             mine = tree(procs, proc.pid) | {os.getpid()}
             peak[0] = max(peak[0], sum(procs[p][3] for p in mine if p in procs))
             foreign.update(foreign_tools(procs, mine))
+            if LIMIT_S and not killed[0] and time.monotonic() - start > LIMIT_S:
+                killed[0] = True
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                for p in tree(procs, proc.pid):
+                    try:
+                        os.kill(p, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
             time.sleep(0.1)
     sampler = threading.Thread(target=sample)
     sampler.start()
@@ -220,6 +240,7 @@ def run(tool, site, out):
         "time_max_rss_kb": field("Maximum resident set size (kbytes)"),
         "peak_tree_rss_bytes": peak[0], "log_lines": len(log.splitlines()),
         "load_start": load_start, "load_end": load1(), "foreign_processes": len(foreign),
+        "limit_s": LIMIT_S or None, "killed_at_limit": killed[0],
         "log": categorise(tool, log, stems),
     }
     deploy = site / ("_site" if tool == "quarto" else "_build/html")
@@ -231,7 +252,7 @@ def run(tool, site, out):
     (site.parent / f"{site.name}.log").write_text(log, encoding="utf-8")
     print(f"{tool} exit={proc.returncode} wall={wall:.1f}s peak={peak[0] / 2**30:.2f}GiB "
           f"missing={len(missing)} errors={result['log']['error']} warnings={result['log']['warning']} "
-          f"load={load_start:.2f} foreign={len(foreign)}")
+          f"load={load_start:.2f} foreign={len(foreign)}" + (" killed-at-limit" if killed[0] else ""))
     return result
 
 

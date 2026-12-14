@@ -11,6 +11,7 @@ environment (see TOOLS below).
   build.py reference INPUTS OUT          nbconvert each notebook (the reference)
   build.py mathjax NPM_DIR OUT           assemble MathJax 4 for Quarto to serve itself
   build.py listing SITE                  write MyST's listing page (index.md)
+  build.py logcount TOOL SITE OUT.json   recount the log a run kept, by script
 """
 import json
 import os
@@ -109,17 +110,30 @@ def tree_rss(root_pid):
     return total
 
 
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+
 def categorise(tool, log, stems):
-    """Counts of error and warning lines per notebook, parsed by script."""
+    """Counts of error and warning lines per notebook, parsed by script. A line
+    names its notebook (MyST), or follows Quarto's "[ n/N] STEM.ipynb" line for
+    the notebook being rendered; other lines count for the build only."""
     counts = {"error": 0, "warning": 0, "per_notebook": {}}
-    err = re.compile(r"⛔|\berror\b", re.I) if tool == "myst" else re.compile(r"^\s*(ERROR|Error)\b|\bERROR:")
-    warn = re.compile(r"⚠|\bwarning\b", re.I) if tool == "myst" else re.compile(r"^\s*(WARN|WARNING)\b|\bWARNING\b")
-    for line in log.splitlines():
+    err = re.compile(r"⛔|\berror\b", re.I) if tool == "myst" else re.compile(r"^\s*(ERROR|Error)\b|\bERROR\b")
+    warn = re.compile(r"⚠|\bwarning\b", re.I) if tool == "myst" else re.compile(r"^\s*(WARN|WARNING)\b|\bWARNING\b|\bWARN:")
+    known = set(stems)
+    current = None
+    for raw in log.splitlines():
+        line = ANSI.sub("", raw)
+        progress = re.match(r"^\s*\[\s*\d+/\d+\]\s+(\S+)\.ipynb\s*$", line)
+        if progress:
+            current = progress.group(1) if progress.group(1) in known else None
+            continue
         kind = "error" if err.search(line) else "warning" if warn.search(line) else None
         if not kind:
             continue
         counts[kind] += 1
-        hit = next((s for s in stems if re.search(rf"(?<![\w-]){re.escape(s)}\.ipynb", line)), None)
+        named = re.findall(r"(?<![\w-])([\w-]+)\.ipynb", line)
+        hit = next((s for s in named if s in known), None) or (current if tool == "quarto" else None)
         if hit:
             counts["per_notebook"].setdefault(hit, {"error": 0, "warning": 0})[kind] += 1
     return counts
@@ -243,10 +257,19 @@ def mathjax(npm_dir, out):
     (out / "config.js").write_text("window.MathJax = { loader: { paths: { fonts: '[mathjax]/fonts' } } };\n")
 
 
+def logcount(tool, site, out):
+    """Recounts the log `run` kept beside SITE, by script."""
+    site = Path(site).resolve()
+    log = (site.parent / f"{site.name}.log").read_text(encoding="utf-8")
+    result = categorise(tool, log, [p.stem for p in notebooks(site)])
+    Path(out).write_text(json.dumps(result, indent=1) + "\n")
+    print(f"{tool} errors={result['error']} warnings={result['warning']} notebooks={len(result['per_notebook'])}")
+
+
 def main():
     cmd, *args = sys.argv[1:]
     {"prepare": prepare, "run": run, "measure": measure, "reference": reference,
-     "mathjax": mathjax, "listing": listing}[cmd](*args)
+     "mathjax": mathjax, "listing": listing, "logcount": logcount}[cmd](*args)
 
 
 if __name__ == "__main__":

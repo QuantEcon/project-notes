@@ -144,7 +144,7 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 | | MyST (manual theme) | Quarto | Reference (nbconvert lab) |
 |---|---|---|---|
 | Content area | `article.qm-doc` | `main#quarto-document-content` | `main` |
-| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell` | `.jp-CodeCell` |
+| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it | `.jp-CodeCell` |
 | Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
 | Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
@@ -217,16 +217,17 @@ option changes their URLs, so they cannot be self-hosted by configuration.
 
 ## Fixtures and known answers
 
-`node checker/fixtures/run-fixtures.js` writes 64 fixtures, tags each tool page with the
+`node checker/fixtures/run-fixtures.js` writes 65 fixtures, tags each tool page with the
 policy and each reference page with the reference page policy, runs the checker and
 compares every code with the known answer in `fixtures.js`, and for the fixtures that
-list them, the policy violations' directives and places. All 64 give their known
+list them, the policy violations' directives and places. All 65 give their known
 answers. They cover a clean page; every fault code and each condition its row lists;
 every case in the fixture table of section 3; a failed reference page; a raw cell; a
 failed build; an error that goes away once a template script is supplied, and one that
 does not; a page with no `<head>` start tag; blocked loads inside and outside the content area; an empty-source cell left
 out and shown; the manual theme's warning-coloured elements that are not maths
-errors; and code input Quarto cannot highlight. Most fixtures are hand-made pages with a selector set of their
+errors; code input Quarto cannot highlight; and code cells Quarto writes without their
+wrapper. Most fixtures are hand-made pages with a selector set of their
 own. The renderer-added text fixtures use the settled selector sets on markup modelled
 on the manual theme, Quarto and nbconvert. The maths fixtures use the plain control's
 maths as each renderer draws it at the versions above, scripts removed after the maths

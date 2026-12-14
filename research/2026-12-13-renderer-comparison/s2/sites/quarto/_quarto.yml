@@ -1,0 +1,20 @@
+# Quarto project for the S2 sites. Every setting here is one that criteria.md,
+# section 2, rule 2 allows; anything not set is Quarto's default.
+project:
+  type: website
+  resources:
+    - "*.ipynb"   # one downloadable .ipynb per notebook (criterion Z)
+    - mathjax/    # the default maths engine, served from the site
+execute:
+  enabled: false
+website:
+  title: "Notebooks"
+  navbar:
+    left: []      # a navbar, so that the built-in search has its box
+format:
+  html:
+    html-math-method:
+      method: mathjax
+      url: mathjax/tex-chtml.js
+    include-in-header:
+      - text: <script src="mathjax/config.js"></script>

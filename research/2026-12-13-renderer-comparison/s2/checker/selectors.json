@@ -54,7 +54,7 @@
     "displayMaths": "span.math.display",
     "cell": "div.cell",
     "inputPrev": null,
-    "input": "div.sourceCode pre, pre.sourceCode",
+    "input": "div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code",
     "block": ".cell-output",
     "stylesheet": "/site_libs/bootstrap/bootstrap[^/]*\\.min\\.css$",
     "wait": "new Promise((done) => { let last = -1, same = 0; const t0 = Date.now(); const engine = !!document.querySelector('script[src*=\"tex-chtml\"]'); const tick = () => { const n = document.querySelectorAll('mjx-container').length; if (n === last) same += 1; else { same = 0; last = n; } if ((same >= 5 && (!engine || (window.MathJax && MathJax.startup))) || Date.now() - t0 > 30000) done(); else setTimeout(tick, 200); }; tick(); })",

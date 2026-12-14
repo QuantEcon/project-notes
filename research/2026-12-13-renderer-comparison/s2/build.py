@@ -161,30 +161,44 @@ def wait_quiet(limit=0.5):
 
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+PROGRESS = re.compile(r"^\s*\[\s*\d+/\d+\]\s+(\S+?)(\.ipynb)?\s*$")
+LEVELS = {
+    # (error, warning), matched at the start of a line once ANSI codes are removed.
+    "myst": (re.compile(r"^⛔"), re.compile(r"^⚠")),
+    "quarto": (re.compile(r"^ERROR\b|^\[ERROR\]"), re.compile(r"^(WARN|WARNING)\b|^\[WARNING\]")),
+}
 
 
 def categorise(tool, log, stems):
-    """Counts of error and warning lines per notebook, parsed by script. A line
-    names its notebook (MyST), or follows Quarto's "[ n/N] STEM.ipynb" line for
-    the notebook being rendered; other lines count for the build only, those after
-    a progress line for another file (such as the listing page) included."""
+    """Counts of error and warning lines, in all and per notebook, parsed by script.
+
+    The log is split at line feeds and carriage returns (Quarto starts its progress
+    lines with one), and ANSI codes are removed (Quarto colours its WARN lines even
+    in a pipe). Only a line that starts with the tool's marker counts: for MyST, ⛔
+    for an error and ⚠ for a warning, so that its indented continuation lines, which
+    can echo a notebook's TeX, are not counted; for Quarto, ERROR or [ERROR], and
+    WARN, WARNING or [WARNING]. A MyST line counts for the notebook it names. A
+    Quarto line counts for the notebook of the latest "[ n/N] STEM.ipynb" progress
+    line; after a progress line for any other file, such as the listing page, or
+    before the first, it counts for the build only."""
+    err, warn = LEVELS[tool]
     counts = {"error": 0, "warning": 0, "per_notebook": {}}
-    err = re.compile(r"⛔|\berror\b", re.I) if tool == "myst" else re.compile(r"^\s*(ERROR|Error)\b|\bERROR\b")
-    warn = re.compile(r"⚠|\bwarning\b", re.I) if tool == "myst" else re.compile(r"^\s*(WARN|WARNING)\b|\bWARNING\b|\bWARN:")
     known = set(stems)
     current = None
-    for raw in log.splitlines():
+    for raw in re.split(r"\r\n|\r|\n", log):
         line = ANSI.sub("", raw)
-        progress = re.match(r"^\s*\[\s*\d+/\d+\]\s+(\S+?)(\.ipynb)?\s*$", line)
+        progress = PROGRESS.match(line)
         if progress:
             current = progress.group(1) if progress.group(2) and progress.group(1) in known else None
             continue
-        kind = "error" if err.search(line) else "warning" if warn.search(line) else None
+        kind = "error" if err.match(line) else "warning" if warn.match(line) else None
         if not kind:
             continue
         counts[kind] += 1
-        named = re.findall(r"(?<![\w-])([\w-]+)\.ipynb", line)
-        hit = next((s for s in named if s in known), None) or (current if tool == "quarto" else None)
+        if tool == "myst":
+            hit = next((n for n in re.findall(r"(?<![\w-])([\w-]+)\.ipynb", line) if n in known), None)
+        else:
+            hit = current
         if hit:
             counts["per_notebook"].setdefault(hit, {"error": 0, "warning": 0})[kind] += 1
     return counts

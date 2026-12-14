@@ -36,7 +36,9 @@ changes made after the phase 1 review, when the legacy builds had started.
   tree (Node, Deno, Pandoc and every child), sampled every 100 ms from `/proc`.
 - **Clean:** before each run, `build.py` removes Quarto's `_site`, `.quarto` and
   `_freeze`, and everything in MyST's `_build` except `_build/templates`, and MyST's
-  generated `index.md`.
+  generated `index.md`. Quarto's Sass cache (`~/.cache/quarto/sass`, five files, 84 KB,
+  written by the settling builds of 13 December) is not cleared: it persists through
+  every timed Quarto run, controls-only, corpus A and corpus B alike.
 - **GitHub's runner figures on the day** (docs.github.com, "GitHub-hosted runners
   reference", read 14 December 2026): a standard Linux x64 runner for a public
   repository (`ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `ubuntu-26.04`) has
@@ -63,8 +65,11 @@ No Jupyter kernel can be used. nbconvert's environment has none (`jupyter kernel
 list`: no kernels). Quarto finds Python through `QUARTO_PYTHON`, which `build.py` sets
 to `/usr/local/bin/python3`, a Python with no Jupyter (`quarto check jupyter` under the
 build's environment: "Path: /usr/local/bin/python3, Jupyter: (None)"). The PyPI
-`quarto-cli` environment Quarto is installed in does hold ipykernel 7.4.0 and a
-`python3` kernelspec, but Quarto never uses that environment's Python.
+`quarto-cli` environment Quarto is installed in held ipykernel 7.4.0 and a `python3`
+kernelspec, which Quarto never used. After the phase 1 review, both were removed
+(`jupyter kernelspec remove python3`, `pip uninstall ipykernel`), so that no kernel is
+installed anywhere: `jupyter kernelspec list` gives none in either environment. The
+controls-only and corpus A timed runs predate the removal; the corpus B runs follow it.
 
 ## Theme picked, and why
 
@@ -140,7 +145,7 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 |---|---|---|---|
 | Content area | `article.qm-doc` | `main#quarto-document-content` | `main` |
 | Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell` | `.jp-CodeCell` |
-| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
+| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
 | Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
 | Renderer-added text left out | heading `#` permalinks, equation links, copy buttons, output buttons, title-block items other than the h1 | anchor.js links, copy buttons, title-block metadata and categories | `¶` anchors, `In`/`Out` prompts, collapsers |
@@ -212,16 +217,16 @@ option changes their URLs, so they cannot be self-hosted by configuration.
 
 ## Fixtures and known answers
 
-`node checker/fixtures/run-fixtures.js` writes 63 fixtures, tags each tool page with the
+`node checker/fixtures/run-fixtures.js` writes 64 fixtures, tags each tool page with the
 policy and each reference page with the reference page policy, runs the checker and
 compares every code with the known answer in `fixtures.js`, and for the fixtures that
-list them, the policy violations' directives and places. All 63 give their known
+list them, the policy violations' directives and places. All 64 give their known
 answers. They cover a clean page; every fault code and each condition its row lists;
 every case in the fixture table of section 3; a failed reference page; a raw cell; a
 failed build; an error that goes away once a template script is supplied, and one that
 does not; a page with no `<head>` start tag; blocked loads inside and outside the content area; an empty-source cell left
-out and shown; and the manual theme's warning-coloured elements that are not maths
-errors. Most fixtures are hand-made pages with a selector set of their
+out and shown; the manual theme's warning-coloured elements that are not maths
+errors; and code input Quarto cannot highlight. Most fixtures are hand-made pages with a selector set of their
 own. The renderer-added text fixtures use the settled selector sets on markup modelled
 on the manual theme, Quarto and nbconvert. The maths fixtures use the plain control's
 maths as each renderer draws it at the versions above, scripts removed after the maths
@@ -363,3 +368,50 @@ counts before and after them, for both tools.
 - **`classify.py`** commits criterion C's classifier as described above. It was written
   after the legacy builds had started, and before any checker run on a legacy page.
 - **The reference's MathJax:** the wording on nbconvert's default URL is corrected.
+
+**Round 2 of the review** found two more faults, fixed in further commits on this
+branch on 14 December 2026, after the corpus A timed builds and the first checker runs
+on the legacy pages. Neither changes a tool's settings or a build.
+
+- **F1, the build-log count** (`build.py categorise`). It matched "error" and
+  "warning" anywhere in a line and gave a line to a notebook only if it named one.
+  Quarto colours its `WARN` lines with ANSI codes even in a pipe and names no notebook
+  in them, so its logs counted nothing: in Quarto's favour. Now ANSI codes are removed
+  and the log is split at carriage returns too; a line counts only if it starts with
+  the tool's marker (MyST: ⛔ or ⚠, so that its indented continuation lines, which can
+  echo a notebook's TeX, do not count; Quarto: `ERROR`, `[ERROR]`, `WARN`, `WARNING`
+  or `[WARNING]`); a Quarto line counts for the notebook of the latest `[ n/N]
+  STEM.ipynb` progress line, or for the build only after the listing page's progress
+  line or before the first. `build.py logcount` recounts a kept log. Errors / warnings
+  / notebooks with a line, before and after, from the kept logs:
+
+  | Log | Before | After |
+  |---|---|---|
+  | MyST, corpus A | 121 / 271 / 38 | 121 / 271 / 38 |
+  | Quarto, corpus A (the failed build) | 0 / 0 / 0 | 1 / 140 / 10 |
+  | Quarto, corpus A without 008, 098 and 104 | 0 / 0 / 0 | 0 / 144 / 11 |
+  | Controls only, MyST and Quarto | 4 / 0 / 2 and 0 / 0 / 0 | the same |
+
+  The results branch had corrected part of this before (its commits `9f3ddf7` and
+  `73083ec`); the results give all four versions of the count.
+- **F2, Quarto's code input.** For a kernelspec language Pandoc cannot highlight (such
+  as `python3`, `python2` or `imatlab`), Quarto writes a cell's input as `<pre
+  class="LANGUAGE cell-code"><code>` directly in `div.cell`, with no `sourceCode` class,
+  and the input selector read it as empty: D3 for each cell, or B2 where the cells then
+  did not pair, against Quarto. The selector now adds `div.cell > pre.cell-code`; the
+  checker takes the first match in each cell, so no input is read twice. This corrects
+  a selector settled under section 3; fixture 64 models the markup (no fault with the
+  new selector, D3 2 with the old). By script, the Quarto build without 008, 098 and
+  104 has one page with such input, 027 (35 cells); the failed corpus A build has none.
+  Fault counts before and after, on every corpus A page of both tools and the
+  reference: Quarto's B2 on 027 goes from 1 to 0, and no other count changes on any
+  page; MyST's counts do not change.
+- **Quarto's Sass cache** persists between runs, as recorded under the timing method.
+- **No kernel installed:** the `python3` kernelspec and ipykernel are removed from
+  Quarto's own environment, as recorded under the versions.
+
+Known issues the review raised, left as they are and reported with the results:
+`classify.py` places a violation by its element and signature and does not use the
+violation's source file; Quarto's search shows at most 50 results, as on the settling
+site; and MyST shows maths in a notebook's title as plain text, a real fault that the
+checker counts under M3 where it occurs.

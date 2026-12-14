@@ -144,8 +144,8 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 | | MyST (manual theme) | Quarto | Reference (nbconvert lab) |
 |---|---|---|---|
 | Content area | `article.qm-doc` | `main#quarto-document-content` | `main` |
-| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it | `.jp-CodeCell` |
-| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
+| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it (added after the results review) | `.jp-CodeCell` |
+| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` (the last added after round 2 of the phase 1 review) / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
 | Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
 | Renderer-added text left out | heading `#` permalinks, equation links, copy buttons, output buttons, title-block items other than the h1 | anchor.js links, copy buttons, title-block metadata and categories | `¶` anchors, `In`/`Out` prompts, collapsers |
@@ -393,8 +393,8 @@ on the legacy pages. Neither changes a tool's settings or a build.
   | Quarto, corpus A without 008, 098 and 104 | 0 / 0 / 0 | 0 / 144 / 11 |
   | Controls only, MyST and Quarto | 4 / 0 / 2 and 0 / 0 / 0 | the same |
 
-  The results branch had corrected part of this before (its commits `9f3ddf7` and
-  `73083ec`); the results give all four versions of the count.
+  The results branch had corrected part of this before (its commits `9f3ddf7`, counted
+  as in `9625018`, and `73083ec`); the results give all four versions of the count.
 - **F2, Quarto's code input.** For a kernelspec language Pandoc cannot highlight (such
   as `python3`, `python2` or `imatlab`), Quarto writes a cell's input as `<pre
   class="LANGUAGE cell-code"><code>` directly in `div.cell`, with no `sourceCode` class,

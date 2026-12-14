@@ -307,20 +307,24 @@ P for MyST: 3 / 6 / 12 person-days, with a thin margin after it.
   1-minute load average at the end of each run was about 1.0 on four CPUs. S2 found no
   option to render in parallel. Rendering parts of the site side by side and joining
   them was not tried; the listing page and the search index need the whole site.
-- **Z and P:** they fail with the builds. Without the three notebooks, scaling corpus A
-  (no corpus B without them was built): 6,133 files; the largest file in that corpus A
-  build is 7.4 MiB, but Z's largest file in corpus B was not measured for Quarto. Size
-  0.982 GB with the copies and 0.470 GB without; with the three notebooks' copies added,
-  about 1.016 GB, and about 1.029 GB with pages of average size for them (T, Z and P
-  above). So once R is fixed, Quarto would probably still miss P with the copies, and
-  would meet it only if downloads come from the content repository, as for MyST.
+- **Z:** fails with the builds; met once R is. Without the three notebooks, scaling
+  corpus A (no corpus B without them was built): 6,133 files; the largest file in that
+  corpus A build is 7.4 MiB, but Z's largest file in corpus B was not measured for
+  Quarto.
+- **P:** fails with the builds; fixable by work, by serving the downloads from the
+  content repository, as MyST's fix 1 does (0.5 / 1 / 2 person-days, and the same owner
+  choice). Size without the three notebooks 0.982 GB with the copies and 0.470 GB
+  without; with the three notebooks' copies added, about 1.016 GB, and about 1.029 GB
+  with pages of average size for them (T, Z and P above). So once R is fixed, Quarto
+  would probably still miss P with the copies on the site.
 - **C:** fixable by work, W7 likely 4 person-days (2 to 7.5), through template partials
   and the site's MathJax configuration.
 
 **Pick: MyST, with the four fixes for P.** The reasons:
-- it misses one hard line, and the fixes lie in the theme workspace QuantEcon already
-  maintains, with no change upstream; Quarto misses all five, its time is inherent to
-  it, and one of its stopping notebooks is unexplained;
+- it misses one hard line. Three of the four fixes lie in the theme workspace QuantEcon
+  already maintains, with no change upstream; the first, serving downloads from the
+  content repository, is the owner's choice. Quarto misses all five, its time is
+  inherent to it, and one of its stopping notebooks is unexplained;
 - it meets C with no change, and T with a wide margin (402.4 s, and 10.953 GB of memory);
 - it has fewer faults on most codes: no page missing, M1 13 against 388, D1 7 against
   104, O4 0 against 98, O5 0 against 9, L1 3 against 72, L4 4 against 35. Quarto has
@@ -335,8 +339,8 @@ line.
 
 **Cost,** likely, low to high, in person-days: W1–W4 11.5 (6 to 18), W5 4 (2 to 6), W6 9
 (4 to 18), W7 1 (0.5 to 1.5), and the P fixes 6 (3 to 12). That comes to **31.5 (15.5 to
-55.5)**; without W6, for comparison with the custom renderer below, **22.5 (11.5 to
-37.5)**.
+55.5)**; without W6's rows for faults, but with its sanitiser row (0 / 0.5 / 1), for
+comparison with the custom renderer below, **23 (11.5 to 38.5)**.
 
 **The custom renderer,** set out as section 5 requires, since neither tool meets every
 hard line. Each part is estimated as W is:
@@ -357,18 +361,25 @@ markup without the inline data and without a list of the site in each page, plus
 images, would be about 0.46 GB for 1,000 notebooks without the copies: P with a wide
 margin once downloads come from the content repository. Z and C would be met by
 construction. T would have to be designed for: nbconvert, untimed and run as one process
-per notebook with four at a time, wrote the corpus A reference in 77 s, which scales to
-about 680 s for 1,000 notebooks. Much of that may be starting a process for each notebook,
+per notebook with four at a time, wrote the corpus A reference's 114 pages in 77 s,
+which scales to about 690 s for 1,000 notebooks over the 112 legacy ones (about 675 s
+over all 114 pages). Much of that may be starting a process for each notebook,
 which a renderer of its own need not do, but S2 did not measure it.
 
 **How close the call is, and what would reverse it.** Like for like, leaving out the
-fixing of faults on both sides, MyST costs 22.5 (11.5 to 37.5) against the custom
-renderer's 26 (15.5 to 44). Counting MyST's W6 for the faults it already shows, MyST
-costs 31.5 (15.5 to 55.5), and the custom renderer's own faults are not counted. Either
-way the spreads overlap. MyST is also the surer of the two because it is built and
-measured: its T, Z and C and its fault counts are known, and only the P fixes are
-unproven. Every part of the custom renderer is unbuilt and unmeasured, its time included.
-Three things would reverse the pick, in favour of the custom renderer:
+fixing of faults on both sides but counting each one's sanitiser, MyST costs 23 (11.5
+to 38.5) against the custom renderer's 26 (15.5 to 44). Counting MyST's W6 for the
+faults it already shows, MyST costs 31.5 (15.5 to 55.5), and the custom renderer's own
+faults are not counted. Either way the spreads overlap. The custom renderer, too, needs
+the downloads served from the content repository to meet P. MyST is also the surer of
+the two because it is built and measured: its T, Z and C and its fault counts are known,
+and only the P fixes are unproven. Every part of the custom renderer is unbuilt and
+unmeasured, its time included. Four things would reverse the pick, in favour of the
+custom renderer:
+- the owner keeping the downloads on the site (fix 1). Then every option misses P, and
+  MyST by the most: after fixes 2 to 4, about 1.46 GB on corpus A scaled (1.742 GB less
+  about 0.05 and 0.229), against about 1.02 GB for the custom renderer (0.46 plus
+  0.559 GB of copies) and about 1.02 to 1.03 GB for Quarto;
 - the theme proving unable to drop the page list or the page JSON, or to keep remote
   images remote, cheaply;
 - the gallery expected to grow well past about 1,100 notebooks;
@@ -403,11 +414,13 @@ Three things would reverse the pick, in favour of the custom renderer:
    near it (the longest took 213.1 s), and corpus B holds copies of 104 and 098, each of
    which exits 1 when rendered alone, so a Quarto corpus B build without the limit would
    either never end or fail at one of them, after the 008 copy.
-3. **A kernel was installed but not used in the first Quarto runs.** The controls-only
-   and corpus A Quarto runs ran with a `python3` kernelspec and ipykernel installed in
-   Quarto's own environment. No build used them: no notebook was executed, and the builds
-   ran Quarto with a Python that has no Jupyter (see "No kernel" under the corrections).
-   They were removed after round 2 of the phase 1 review, before the corpus B runs.
+
+**A departure from rule 3, which rule 1 does not cover: a kernel installed but not used
+in the first Quarto runs.** The controls-only and corpus A Quarto runs ran with a
+`python3` kernelspec and ipykernel installed in Quarto's own environment. No build used
+them: no notebook was executed, and the builds ran Quarto with a Python that has no
+Jupyter (see "No kernel" under the corrections). They were removed after round 2 of the
+phase 1 review, before the corpus B runs.
 
 No build came near T's memory line, and none was stopped for memory.
 
@@ -418,12 +431,12 @@ each is listed with its counts before and after.
 
 - **The build-log count, corrected three times.** As first committed, it missed Quarto's
   warning lines, which Quarto colours with ANSI codes even in a pipe, and gave Quarto's
-  lines to no notebook. `9f3ddf7` removed ANSI codes and gave each Quarto line to the
-  notebook being rendered; `73083ec` stopped giving the listing page's lines to a
-  notebook; `a950622` (the phase 1 review's F1, on the rendering branch) counts only
-  lines that start with the tool's own markers. Quarto's corpus A log went from 0 errors
-  and 0 warnings to 1 and 140; MyST's stayed at 121 and 271. All four versions, for both
-  tools and both corpora, are in `results-tables.md`.
+  lines to no notebook. `9f3ddf7` (counted as in `9625018`) removed ANSI codes and gave
+  each Quarto line to the notebook being rendered; `73083ec` stopped giving the listing
+  page's lines to a notebook; `a950622` (the phase 1 review's F1, on the rendering
+  branch) counts only lines that start with the tool's own markers. Quarto's corpus A
+  log went from 0 errors and 0 warnings to 1 and 140; MyST's stayed at 121 and 271. All
+  four versions, for both tools and both corpora, are in `results-tables.md`.
 - **Checker fixes from round 1 of the phase 1 review** (`2eced5e`, recorded in
   `6e9d871`): B2 measured as written, with local copies of the scripts Quarto's template
   loads from other origins in the reads without the policy; blocked loads placed by the
@@ -447,7 +460,9 @@ each is listed with its counts before and after.
   9 / 40 to 9 / 35. No other count changed on any page of either tool, nor any policy
   violation; MyST's counts did not change. The reads without the policy in this run
   used the timed build of Quarto without the three, which differs from the one read
-  before only in 12 pages' titles (see R).
+  before only in 12 pages' titles (see R). Both sites were re-checked in full, pages
+  and C; MyST's page results and both tools' C results came out byte-identical to the
+  previous run's.
 - **The policy tag** (`7f5efff`): HTML files with no `<head>` start tag now get the
   policy. Tagging stopped on 27 such files in MyST's corpus A site, before any checker
   run on a legacy page.

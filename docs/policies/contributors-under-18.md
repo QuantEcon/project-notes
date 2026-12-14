@@ -27,7 +27,9 @@ If you are under 18, your notebook is published under your **first name only** o
 This is because a published name cannot be fully taken back. Notes keeps every
 notebook in a public repository on GitHub, which stores every past version. Others can
 copy it. Even if we remove your name later, copies may remain. A first name or a
-pseudonym keeps you safe if you change your mind.
+pseudonym makes it much harder to link the notebook to you.
+
+In the form's name field, type only your first name or your pseudonym.
 
 There is one exception: when a teacher, parent or guardian submits the notebook for
 you. **[Placeholder: what name is published in that case, and how the form records
@@ -35,9 +37,12 @@ that the author is under 18.]**
 
 ## Keep personal details out of the notebook
 
-The notebook itself is published, not just the form. Before you submit, check that it
-does not include your full name, your school, your address, a photo of you or anything
-else that would identify you.
+Everything in the notebook file is published. Before you submit, check that it does
+not include your full name, your school, your address, a photo of you or anything else
+that would identify you. Look in the places a name can hide:
+
+- file paths shown in outputs and error messages, such as a folder named after you;
+- the notebook's hidden details (its metadata), which can hold an author's name.
 
 ## No author page
 
@@ -46,16 +51,19 @@ one.
 
 ## Your email
 
-Your email is never published. It is kept in a private repository. It is used to tell
-you the outcome and, if you have no GitHub account, about new comments. See the
-[privacy note](privacy.md).
+The email you give on the form is never published. It is kept in a private
+repository. It is used to tell you the outcome and about new comments.
+**[Placeholder: whether comment notices go to every form author, or only to those with
+no GitHub account.]** See the [privacy note](privacy.md).
 
 **[Placeholder: whether a parent's or guardian's agreement is needed, and how it is
 given.]**
 
 ## Pull requests and comments
 
-- **Pull requests** are public from the start and show your GitHub username. The
+- **Pull requests** are public from the start and show your GitHub username. Each
+  commit also carries the name and email from your git settings, and anyone can see
+  them. GitHub lets you use a private address instead, if you set it up first. The
   under-18 question is asked on the upload form only.
   **[Placeholder: how the naming rule applies to someone under 18 who uses a pull
   request.]**
@@ -72,8 +80,10 @@ student agrees.]**
 
 ## Having something removed
 
-You, or your parent or guardian, can ask for your notebook or your name to be removed
-at any time. See [takedown and dispute](takedown-and-dispute.md).
+You, or your parent or guardian, can ask at any time for your notebook or your name to
+be removed. Whether it is removed, and how fully, is set out on the
+[takedown and dispute](takedown-and-dispute.md) page. Copies that others have already
+made cannot be removed.
 
 ## Questions for the project owner
 
@@ -81,8 +91,9 @@ at any time. See [takedown and dispute](takedown-and-dispute.md).
 - How does the form check the minimum age of 13: a separate tick box, or the under-18 question? (design §2, §5.1)
 - When a teacher, parent or guardian submits, what name is published? The reason in §2 applies whoever submits. (design §2)
 - How does the form record that the author is under 18 when an adult submits for them? (design §5.1)
-- Is a parent's or guardian's agreement needed for contributors under 18? ([#42](https://github.com/QuantEcon/project-notes/issues/42))
+- Is a parent's or guardian's agreement needed for contributors under 18? It is not among #42's options. (design §2, §5.1)
 - What does a teacher, parent or guardian confirm when submitting for a student? (design §4.4)
+- Are comment notices emailed to every form author (design §6.2) or only to those with no GitHub account (design §5.1)?
 - How does the naming rule apply to the pull request route, which has no under-18 question? (design §5.2)
 - Author pages are a future feature: should this rule be written into that issue so it is kept? (design §2, §10)
 - May a contributor switch from a pseudonym to their full name once they turn 18? (design §2)

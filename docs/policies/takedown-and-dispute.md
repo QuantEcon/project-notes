@@ -1,6 +1,6 @@
 # Takedown and dispute
 
-> **Draft for the project owner.** Not yet approved, and not legal advice. It may go for outside review ([#42](https://github.com/QuantEcon/project-notes/issues/42)).
+> **Draft for the project owner.** Not yet approved, and not legal advice.
 
 This page says how to ask for something to be removed from QuantEcon Notes, what
 happens when you do, and how to disagree with a decision.
@@ -27,7 +27,9 @@ If you are the author of a published notebook and want it removed:
 **[Placeholder: whether an author may withdraw a published notebook at any time.]**
 
 You can delete a comment you wrote yourself on GitHub at any time. It leaves the
-notebook page the next time the site is rebuilt, which happens at least once a day.
+notebook page the next time the site is rebuilt, which happens at least once a day. A
+copy of the thread kept in Notes' private repository may still hold it.
+**[Placeholder: whether deleted comments are removed from that copy.]**
 
 ## What to put in your request
 
@@ -53,7 +55,7 @@ Every published notebook lives in `QuantEcon/notes`, a public repository on GitH
 repository keeps every past version of every file. So removing a notebook from today's
 site does not, by itself, remove it from the repository's history.
 
-A takedown covers each place a copy can be:
+A takedown covers each place that Notes controls where a copy can be:
 
 1. **The site.** The notebook's folder is deleted from `QuantEcon/notes`. The site is
    rebuilt and the page goes.
@@ -64,14 +66,22 @@ A takedown covers each place a copy can be:
    the history, and GitHub is asked to clear the copies it keeps, for example in old
    pull requests.
    **[Placeholder: which cases need removal from history.]**
-4. **Private copies.** Notes keeps some things in a private repository: form
-   submissions, submitters' emails and a copy of the discussion threads.
+4. **The preview.** Before publication, a preview of the page is built on a separate
+   preview address. **[Placeholder: whether previews are removed in a takedown, and how
+   long they are kept otherwise.]**
+5. **Private copies.** Notes keeps some things in a private repository: form
+   submissions, submitters' emails, a copy of the discussion threads, and the review
+   reports written for authors of notebooks from the old site.
    **[Placeholder: whether these copies are removed too.]**
-5. **Notebooks from the old site.** These are also in `QuantEcon/notebook-gallery`, a
-   public repository that is kept as an archive.
-   **[Placeholder: whether a takedown also removes them there, history included.]**
+6. **Notebooks from the old site.** These are also in `QuantEcon/notebook-gallery`, a
+   public repository that is kept as an archive. The old site's private backup also
+   holds a record of each one.
+   **[Placeholder: whether a takedown also removes them from `notebook-gallery`,
+   history included, and what happens to the backup's record.]**
 
-### What we cannot remove
+### Copies outside Notes
+
+Notes cannot remove copies held by others:
 
 - Copies in other people's forks, clones and downloads of the repository.
 - A notebook submitted by pull request stays in its author's fork.
@@ -79,12 +89,18 @@ A takedown covers each place a copy can be:
 - Copies kept by search engines and web archives.
 - Copies others made under the notebook's licence. The licence lets people reuse the
   work, and taking it off Notes does not undo that.
+- A copy kept by a model provider, if one reads submissions
+  ([#41](https://github.com/QuantEcon/project-notes/issues/41)).
+  **[Placeholder: whether the provider keeps submitted text, and whether Notes can have
+  it deleted.]**
 
 This is why a name cannot be fully withdrawn once it is published, and why contributors
 under 18 publish under a first name or a pseudonym. See
 [contributors under 18](contributors-under-18.md).
 
-You can also report content on GitHub directly, under GitHub's own rules.
+You can also report content to GitHub itself, under GitHub's own rules.
+**[Placeholder: whether Notes threads also use GitHub's "Report content" button; see
+the [code of conduct](code-of-conduct.md).]**
 
 ## Disputes
 
@@ -114,8 +130,12 @@ If two people disagree about who wrote a notebook or who should be credited:
 - A history rewrite changes later commit ids and affects open pull requests and forks: who approves one? (design §7)
 - What does a removed notebook's address show: a notice, or nothing? (design §4, §8)
 - Is the discussion thread deleted, locked or kept? (design §6.2)
-- Are the private copies (intake submission, email, thread export) removed too? (design §3, §6.2)
-- Does a takedown of a legacy notebook also cover `QuantEcon/notebook-gallery` and its history? (design §3, §8)
-- Who hears an appeal while one maintainer does everything? (design §9)
+- Are deleted comments removed from the private thread export? (design §6.2)
+- Are previews removed in a takedown, and how long are previews kept otherwise? (design §7)
+- Are the private copies (intake submission, email, thread export, legacy review report) removed too? (design §3, §6.2, §8)
+- Does a takedown of a legacy notebook also cover `QuantEcon/notebook-gallery`, its history and the backup's record? (design §3, §8)
+- Does a model provider keep submitted text, and can Notes have it deleted? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
+- Should Notes threads use GitHub's "Report content" button? (design §6.2; also asked on the code of conduct)
+- How does someone dispute a takedown or conduct decision, by when, and who decides while one maintainer does everything? (design §9)
 - How are authorship and credit disputes settled? (design §4.4)
 - Does the takedown rehearsal on the staging address test this procedure, history rewrite included? (design §7)

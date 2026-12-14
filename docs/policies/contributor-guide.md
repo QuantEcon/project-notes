@@ -1,6 +1,6 @@
 # Contributor guide
 
-> **Draft for the project owner.** Not yet approved, and not legal advice. It may go for outside review ([#42](https://github.com/QuantEcon/project-notes/issues/42)).
+> **Draft for the project owner.** Not yet approved, and not legal advice.
 
 QuantEcon Notes publishes Jupyter notebooks on economics, at any level. Anyone aged 13
 or over can submit one. **[Placeholder: #42 may open Notes to adults only at first.]** A
@@ -18,8 +18,8 @@ discussion thread.
 - **It is yours to share.** You wrote it, or you have permission to share it, including
   its data and figures.
 
-Notes stores the notebook file and its details, and nothing else.
-**[Placeholder: whether a notebook may come with data files, and how.]**
+A notebook's folder on Notes holds only the notebook file and its details
+(`meta.yml`). **[Placeholder: whether a notebook may come with data files, and how.]**
 
 Choose a **level**: `school`, `undergraduate`, `graduate` or `research`. Your notebook
 is checked against the level you choose, and never against one it does not claim.
@@ -89,6 +89,8 @@ You hear about replies:
 
 - **pull request authors** are mentioned in the thread, so GitHub tells them;
 - **form authors** are emailed when new comments appear.
+  **[Placeholder: whether this is every form author, or only those with no GitHub
+  account.]**
 
 ## Correcting a published notebook
 
@@ -115,8 +117,9 @@ If your work already carries other terms, you can choose from a short list.
 **[Placeholder: the short list of other licences.]** The default for text may change if
 QuantEcon settles on a different one (QuantEcon/meta#302).
 
-These summaries are not the licences themselves. You confirm that you wrote the
-notebook or have permission to share it, including its data and figures.
+These summaries are not the licences themselves. The licences cannot be withdrawn from
+copies that others have already made. You confirm that you wrote the notebook or have
+permission to share it, including its data and figures.
 
 ## AI disclosure
 
@@ -153,6 +156,7 @@ notebook.
 - Does Notes open to all ages from 13, or to adults only at first? ([#42](https://github.com/QuantEcon/project-notes/issues/42))
 - Does a model read submissions, and which? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
 - May a notebook come with data files? The folder holds only `meta.yml` and the notebook. (design §4)
+- Are comment notices emailed to every form author (design §6.2) or only to those with no GitHub account (design §5.1)?
 - Where do the `meta.yml` template and schema live for pull-request authors? (design §4.2, [#10](https://github.com/QuantEcon/project-notes/issues/10))
 - How does a pull-request author correct a published notebook? (design §5.1, §5.2)
 - How does Notes check that a form resubmission comes from the original author? (design §5.1)

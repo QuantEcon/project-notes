@@ -1,6 +1,6 @@
 # Code of conduct
 
-> **Draft for the project owner.** Not yet approved, and not legal advice. It may go for outside review ([#42](https://github.com/QuantEcon/project-notes/issues/42)).
+> **Draft for the project owner.** Not yet approved, and not legal advice.
 
 QuantEcon Notes is a place to share notebooks on economics and talk about them. People
 of every level read and write here, from school students to researchers. This code says
@@ -40,13 +40,15 @@ Discussion threads are on GitHub, so GitHub's own rules apply there as well.
 
 ## Rules for submissions
 
-When you submit a notebook, you agree that:
+When you submit a notebook, you confirm that you wrote it, or that you have permission
+to share it, including its data and figures.
 
-- you wrote it, or you have permission to share it, including its data and figures;
-- you have said honestly whether and how you used AI tools;
-- you have chosen the level that fits it (school, undergraduate, graduate or research);
+We also ask that:
+
+- you say honestly whether and how you used AI tools;
+- you choose the level that fits it (school, undergraduate, graduate or research);
 - it contains no personal data and no secrets, such as passwords or keys;
-- it is not someone else's notebook passed off as yours.
+- you do not pass off someone else's notebook as your own.
 
 Every submission is checked, and a person reads it before it is published. The
 [contributor guide](contributor-guide.md) explains how.
@@ -89,3 +91,4 @@ If you disagree with a decision made about you, see
 - Who hears an appeal while one maintainer does everything? (design §9)
 - Is "suitable for school students" the right standard for all content, given the audience? (design §2)
 - Do the norms above (credit, plain writing, no hidden instructions) match what you want? (design §5.3)
+- The form confirms only permission to share. Should it ask submitters to confirm the other four requests too? (design §4.4, §5.1)

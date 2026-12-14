@@ -411,6 +411,19 @@ on the legacy pages. Neither changes a tool's settings or a build.
 - **No kernel installed:** the `python3` kernelspec and ipykernel are removed from
   Quarto's own environment, as recorded under the versions.
 
+**The first review of the results** found one more checker fault, fixed on the results
+branch on 14 December 2026, after every build. It changes no tool's settings or build.
+
+- **Quarto cells without their wrapper.** On 041 and 048 Quarto wrote the code cells
+  without `div.cell`: each input in its `div.code-copy-outer-scaffold`, its output
+  blocks directly after it as siblings. The cell selector found no cells there, so they
+  could not pair (B2), against Quarto. The checker now also takes such an input outside
+  any cell, with the output blocks that follow it (`looseCell`, set for Quarto only);
+  fixture 65 models it (no fault with the change, B2 1 without). By script, no other
+  notebook page of the Quarto build without 008, 098 and 104 has such input. Before and
+  after: Quarto's B2 2 / 2 to 0 / 0, D1 27 / 90 to 27 / 104 and L4 9 / 40 to 9 / 35,
+  all on those two pages; no other count changes on any page of either tool.
+
 Known issues the review raised, left as they are and reported with the results:
 `classify.py` places a violation by its element and signature and does not use the
 violation's source file; Quarto's search shows at most 50 results, as on the settling

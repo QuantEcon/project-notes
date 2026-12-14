@@ -58,11 +58,11 @@ Over the 110 distinct legacy notebooks (78 and 88 counted under 10 and 12): note
 | Code | MyST notebooks | MyST instances | Quarto notebooks | Quarto instances |
 |---|---|---|---|---|
 | B1 | 0 | 0 | 3 | 3 |
-| B2 | 1 | 1 | 2 | 2 |
+| B2 | 1 | 1 | 0 | 0 |
 | M1 | 5 | 13 | 16 | 388 |
 | M2 | 5 | 18 | 2 | 4 |
 | M3 | 14 | 22 | 1 | 2 |
-| D1 | 7 | 7 | 27 | 90 |
+| D1 | 7 | 7 | 27 | 104 |
 | D2 | 0 | 0 | 0 | 0 |
 | D3 | 0 | 0 | 0 | 0 |
 | O1 | 11 | 44 | 9 | 28 |
@@ -73,18 +73,21 @@ Over the 110 distinct legacy notebooks (78 and 88 counted under 10 and 12): note
 | L1 | 3 | 3 | 72 | 72 |
 | L2 | 0 | 0 | 0 | 0 |
 | L3 | 0 | 0 | 0 | 0 |
-| L4 | 1 | 4 | 9 | 40 |
+| L4 | 1 | 4 | 9 | 35 |
+
+- Quarto's counts cover the 107 notebooks with a page in that build. Of the 3 left out, 008 and 098 hold active content, so Quarto's O4 and O5 there are probably understated.
+- Quarto's failed corpus A build itself, under B1 as defined (a build that exits non-zero gives every notebook B1): B1 110 / 110.
 
 By kernel language: notebooks affected / instances.
 
 | Code | MyST python | MyST julia | MyST matlab | MyST r | Quarto python | Quarto julia | Quarto matlab | Quarto r |
 |---|---|---|---|---|---|---|---|---|
 | B1 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 1 | 2 / 2 | 0 / 0 | 0 / 0 |
-| B2 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | 0 / 0 | 0 / 0 |
+| B2 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | M1 | 5 / 13 | 0 / 0 | 0 / 0 | 0 / 0 | 12 / 97 | 2 / 288 | 2 / 3 | 0 / 0 |
 | M2 | 4 / 8 | 1 / 10 | 0 / 0 | 0 / 0 | 2 / 4 | 0 / 0 | 0 / 0 | 0 / 0 |
 | M3 | 7 / 11 | 5 / 7 | 1 / 3 | 1 / 1 | 1 / 2 | 0 / 0 | 0 / 0 | 0 / 0 |
-| D1 | 7 / 7 | 0 / 0 | 0 / 0 | 0 / 0 | 19 / 68 | 2 / 13 | 5 / 8 | 1 / 1 |
+| D1 | 7 / 7 | 0 / 0 | 0 / 0 | 0 / 0 | 19 / 82 | 2 / 13 | 5 / 8 | 1 / 1 |
 | D2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | D3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | O1 | 9 / 32 | 2 / 12 | 0 / 0 | 0 / 0 | 8 / 26 | 1 / 2 | 0 / 0 | 0 / 0 |
@@ -95,29 +98,29 @@ By kernel language: notebooks affected / instances.
 | L1 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 47 / 47 | 16 / 16 | 7 / 7 | 2 / 2 |
 | L2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | L3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| L4 | 1 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 31 | 0 / 0 | 1 / 1 | 1 / 8 |
+| L4 | 1 / 4 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 26 | 0 / 0 | 1 / 1 | 1 / 8 |
 
-Before and after the checker fixes of the two rounds of the phase 1 review, on the same builds: notebooks affected / instances. r0: the checker as committed (4b7807e); r1: the checker after review round 1 (2eced5e); r2: the checker after review round 2 (2387d5f), as reported.
+Before and after the checker fixes of the two rounds of the phase 1 review and of the first review of the results, on the same builds: notebooks affected / instances. r0: the checker as committed (4b7807e); r1: the checker after review round 1 (2eced5e); r2: the checker after review round 2 (2387d5f); r3: the checker after the first review of the results (88945ad), as reported.
 
-| Code | MyST r0 | MyST r1 | MyST r2 | Quarto r0 | Quarto r1 | Quarto r2 |
-|---|---|---|---|---|---|---|
-| B1 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 3 | 3 / 3 | 3 / 3 |
-| B2 | 1 / 1 | 1 / 1 | 1 / 1 | 3 / 3 | 3 / 3 | 2 / 2 |
-| M1 | 5 / 13 | 5 / 13 | 5 / 13 | 16 / 388 | 16 / 388 | 16 / 388 |
-| M2 | 9 / 22 | 5 / 18 | 5 / 18 | 2 / 4 | 2 / 4 | 2 / 4 |
-| M3 | 14 / 22 | 14 / 22 | 14 / 22 | 1 / 2 | 1 / 2 | 1 / 2 |
-| D1 | 10 / 10 | 7 / 7 | 7 / 7 | 27 / 90 | 27 / 90 | 27 / 90 |
-| D2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| D3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| O1 | 11 / 44 | 11 / 44 | 11 / 44 | 9 / 28 | 9 / 28 | 9 / 28 |
-| O2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| O3 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 |
-| O4 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 98 | 15 / 98 | 15 / 98 |
-| O5 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 9 | 3 / 9 | 3 / 9 |
-| L1 | 3 / 3 | 3 / 3 | 3 / 3 | 72 / 72 | 72 / 72 | 72 / 72 |
-| L2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| L3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| L4 | 1 / 4 | 1 / 4 | 1 / 4 | 9 / 40 | 9 / 40 | 9 / 40 |
+| Code | MyST r0 | MyST r1 | MyST r2 | MyST r3 | Quarto r0 | Quarto r1 | Quarto r2 | Quarto r3 |
+|---|---|---|---|---|---|---|---|---|
+| B1 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 3 | 3 / 3 | 3 / 3 | 3 / 3 |
+| B2 | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 3 / 3 | 3 / 3 | 2 / 2 | 0 / 0 |
+| M1 | 5 / 13 | 5 / 13 | 5 / 13 | 5 / 13 | 16 / 388 | 16 / 388 | 16 / 388 | 16 / 388 |
+| M2 | 9 / 22 | 5 / 18 | 5 / 18 | 5 / 18 | 2 / 4 | 2 / 4 | 2 / 4 | 2 / 4 |
+| M3 | 14 / 22 | 14 / 22 | 14 / 22 | 14 / 22 | 1 / 2 | 1 / 2 | 1 / 2 | 1 / 2 |
+| D1 | 10 / 10 | 7 / 7 | 7 / 7 | 7 / 7 | 27 / 90 | 27 / 90 | 27 / 90 | 27 / 104 |
+| D2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| D3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| O1 | 11 / 44 | 11 / 44 | 11 / 44 | 11 / 44 | 9 / 28 | 9 / 28 | 9 / 28 | 9 / 28 |
+| O2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| O3 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 |
+| O4 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 98 | 15 / 98 | 15 / 98 | 15 / 98 |
+| O5 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 9 | 3 / 9 | 3 / 9 | 3 / 9 |
+| L1 | 3 / 3 | 3 / 3 | 3 / 3 | 3 / 3 | 72 / 72 | 72 / 72 | 72 / 72 | 72 / 72 |
+| L2 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| L3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| L4 | 1 / 4 | 1 / 4 | 1 / 4 | 1 / 4 | 9 / 40 | 9 / 40 | 9 / 40 | 9 / 35 |
 
 - myst, r0: uncaught errors with and without the policy (B2) 1 on 1 notebooks; only under the policy (C) 0 on 0 notebooks; kept apart as offline: 0 errors on 0 notebooks.
 - quarto, r0: uncaught errors with and without the policy (B2) 0 on 0 notebooks; only under the policy (C) 0 on 0 notebooks; kept apart as offline: 42 errors on 42 notebooks.
@@ -125,6 +128,8 @@ Before and after the checker fixes of the two rounds of the phase 1 review, on t
 - quarto, r1: uncaught errors with and without the policy (B2) 0 on 0 notebooks; only under the policy (C) 42 on 42 notebooks; template scripts from another origin with no local copy on 5 notebooks (013, 025, 049, 064, 111).
 - myst, r2: uncaught errors with and without the policy (B2) 1 on 1 notebooks; only under the policy (C) 0 on 0 notebooks; template scripts from another origin with no local copy on 0 notebooks.
 - quarto, r2: uncaught errors with and without the policy (B2) 0 on 0 notebooks; only under the policy (C) 42 on 42 notebooks; template scripts from another origin with no local copy on 5 notebooks (013, 025, 049, 064, 111).
+- myst, r3: uncaught errors with and without the policy (B2) 1 on 1 notebooks; only under the policy (C) 0 on 0 notebooks; template scripts from another origin with no local copy on 0 notebooks.
+- quarto, r3: uncaught errors with and without the policy (B2) 0 on 0 notebooks; only under the policy (C) 42 on 42 notebooks; template scripts from another origin with no local copy on 5 notebooks (013, 025, 049, 064, 111).
 
 On the controls (the tools' own faults, apart from the legacy notebooks), after the fixes:
 
@@ -142,19 +147,19 @@ Error and warning lines in the log each last timed run kept, by the four version
 | Log | Count | MyST errors | MyST warnings | MyST notebooks with a line | Quarto errors | Quarto warnings | Quarto notebooks with a line |
 |---|---|---|---|---|---|---|---|
 | corpus A | as first committed (4b7807e) | 121 | 271 | 38 | 0 | 0 | 0 |
-| corpus A | after the first correction (9f3ddf7) | 121 | 271 | 38 | 1 | 140 | 21 |
+| corpus A | after the first correction (9625018) | 121 | 271 | 38 | 1 | 140 | 21 |
 | corpus A | after the second correction (73083ec) | 121 | 271 | 38 | 1 | 140 | 20 |
 | corpus A | after review round 2, F1 (a950622), as reported | 121 | 271 | 38 | 1 | 140 | 10 |
 | corpus A without 008, 098, 104 (Quarto only) | as first committed (4b7807e) | n/a | n/a | n/a | 0 | 0 | 0 |
-| corpus A without 008, 098, 104 (Quarto only) | after the first correction (9f3ddf7) | n/a | n/a | n/a | 0 | 144 | 22 |
+| corpus A without 008, 098, 104 (Quarto only) | after the first correction (9625018) | n/a | n/a | n/a | 0 | 144 | 22 |
 | corpus A without 008, 098, 104 (Quarto only) | after the second correction (73083ec) | n/a | n/a | n/a | 0 | 144 | 22 |
 | corpus A without 008, 098, 104 (Quarto only) | after review round 2, F1 (a950622), as reported | n/a | n/a | n/a | 0 | 144 | 11 |
 | corpus B | as first committed (4b7807e) | 1057 | 2327 | 332 | 0 | 0 | 0 |
-| corpus B | after the first correction (9f3ddf7) | 1057 | 2327 | 332 | 0 | 90 | 3 |
+| corpus B | after the first correction (9625018) | 1057 | 2327 | 332 | 0 | 90 | 3 |
 | corpus B | after the second correction (73083ec) | 1057 | 2327 | 332 | 0 | 90 | 3 |
 | corpus B | after review round 2, F1 (a950622), as reported | 1057 | 2327 | 332 | 0 | 90 | 3 |
 
-MyST's error lines for remote images it could not download (the builds have no network) name a hash and the URL, not the notebook, so the count per notebook misses them. Matched to notebooks by URL, by script: 26 lines on 7 notebooks (012: 6, 020: 3, 024: 2, 027: 4, 041: 2, 048: 6, 060: 3); 10 lines matched no notebook. `results.csv` gives them per notebook apart from the count.
+MyST's error lines for remote images it could not download (the builds have no network) name a hash and the URL, not the notebook, so the count per notebook misses them. Matched to notebooks by URL, by script: 26 lines on 7 notebooks (012: 6, 020: 3, 024: 2, 027: 4, 041: 2, 048: 6, 060: 3); 10 lines matched no notebook. `results.csv` gives them per notebook apart from the count. The lines name 21 distinct URLs in corpus A, and corpus B's 324 such lines name 21; a build with network would save each image it can fetch into the site.
 
 ## Content security policy (C), corpus A sites, under the reference policy
 

@@ -18,7 +18,7 @@ and more) and [`results.csv`](results.csv) (one row per legacy notebook), both w
 | R: a page for every notebook, build exits 0 | **met** | **not met:** every corpus A and corpus B build fails (see below) |
 | T: projected time ≤ 600 s, corpus B peak ≤ 16 GB | **met:** 197.6 s (margin 402.4 s); peak 5.047 GB (margin 10.953 GB) | **not met:** the timed builds fail: corpus A exits 1 in every run, and every corpus B run was stopped at the 1,800 s limit |
 | Z: ≤ 100,000 files, no file over 100 MiB | **met:** 7,671 files (margin 92,329); largest 21.6 MiB (margin 78.4 MiB) | **not met:** the timed builds fail |
-| P: projected size ≤ 10^9 bytes | **not met:** 1.826 GB (margin −0.826 GB); 1.272 GB without the `.ipynb` copies | **not met:** the timed builds fail |
+| P: projected size ≤ 10^9 bytes | **not met:** 1.826 GB (margin −0.826 GB); 1.272 GB without the `.ipynb` copies; remote images not included (see P) | **not met:** the timed builds fail |
 | C: no tool violation, functional checks pass | **met:** no violation of any class on any page; all four checks pass | **not met:** 381 tool violations on 113 pages; all four checks pass |
 
 **Neither tool meets every hard line.** MyST misses one, P. Quarto misses all five: its
@@ -72,10 +72,14 @@ it; each was rendered alone, with the same configuration, untimed:
 As the criteria require for a failed build, the fault counts for Quarto are taken on a
 build of corpus A without 008, 098 and 104 (111 notebooks), which exits 0 with every page,
 the listing and the search index. In the fault tables those three have no page (B1). The
-checker read that build as first made, untimed; the timed builds of it later wrote the
-same files, by hash, for the ten sample pages and all they load, except for a few
-hexadecimal digits on one page (050). Timed in three runs of Quarto alone, under the same
-guard and limit, it took 121.7, 126.1 and 129.5 s.
+checker read that build as first made, untimed (its tagged copy). The last timed build
+of it, tagged the same way, has the same 901 files; by hash, 889 are identical, and 12
+pages (012, 021, 027, 038, 042, 050, 054, 065, 083, 088, 100, 110) differ in one line
+each, their `<title>`. On those 12 notebooks Quarto titles the page after its temporary
+input file, `quarto-input` and a random suffix, so the title changes with every build;
+no fault code judges a page's `<title>`. The reads without the policy in the latest
+checker run (see the corrections) used that timed build. Timed in three runs of Quarto
+alone, under the same guard and limit, it took 121.7, 126.1 and 129.5 s.
 
 **Fault counts,** over the 110 distinct notebooks (78 and 88 counted under 10 and 12),
 under the reference policy: notebooks affected / instances. The full tables, by kernel
@@ -83,12 +87,12 @@ language too, are in `results-tables.md`, and per notebook in `results.csv`.
 
 | Code | MyST | Quarto (without 008, 098, 104) |
 |---|---|---|
-| B1 No page | 0 / 0 | 3 / 3 (the three left out) |
-| B2 Broken page | 1 / 1 (023: an uncaught error, with and without the policy) | 2 / 2 (041, 048: cells that do not pair) |
+| B1 No page | 0 / 0 | 3 / 3 (the three left out); in the failed corpus A build itself, 110 / 110, since a build that exits non-zero gives every notebook B1 |
+| B2 Broken page | 1 / 1 (023: an uncaught error, with and without the policy) | 0 / 0 (041 and 048 were 1 each before the correction of the results review) |
 | M1 Raw TeX | 5 / 13 | 16 / 388 |
 | M2 Maths error | 5 / 18 | 2 / 4 |
 | M3 Maths missing | 14 / 22 | 1 / 2 |
-| D1 Markdown text dropped | 7 / 7 | 27 / 90 |
+| D1 Markdown text dropped | 7 / 7 | 27 / 104 |
 | D2, D3 | 0 | 0 |
 | O1 Output missing | 11 / 44 | 9 / 28 |
 | O2 Output broken | 0 | 0 |
@@ -97,7 +101,10 @@ language too, are in `results-tables.md`, and per notebook in `results.csv`.
 | O5 Fallback blocked | 0 / 0 | 3 / 9 |
 | L1 Page scrolls sideways | 3 / 3 | 72 / 72 |
 | L2, L3 | 0 | 0 |
-| L4 Markdown not converted | 1 / 4 | 9 / 40 |
+| L4 Markdown not converted | 1 / 4 | 9 / 35 |
+
+Quarto's counts cover the 107 distinct notebooks with a page in that build. Of the three
+left out, 008 and 098 hold active content, so its O4 and O5 are probably understated.
 
 On the controls, the tools' own faults are as recorded in `settled.md`: MyST one M2 and
 one O3 on each; Quarto one M1 on each, and six O4 and one O5 on the active control. No
@@ -122,7 +129,13 @@ notebooks, as criterion T sets out.
 - **Z, MyST:** 7,671 files, from corpus A scaled (corpus B has 3,897, as its copies share
   their images), margin 92,329. Largest file in corpus B 21.6 MiB, margin 78.4 MiB.
 - **P, MyST:** 1.826 GB, the corpus B size (corpus A scaled gives 1.742 GB), margin
-  −0.826 GB. Without the `.ipynb` copies, 1.272 GB (1.183 GB scaled).
+  −0.826 GB. Without the `.ipynb` copies, 1.272 GB (1.183 GB scaled). These sizes leave
+  out remote images in markdown. MyST tried to download them into the site and failed
+  only because the builds had no network: 36 error lines naming 21 distinct URLs in
+  corpus A. Built with a network, MyST would save every one it could fetch, while
+  Quarto leaves them remote. At 1,000 notebooks that is about 190 images (about 320
+  counting each line as its own); at an assumed 100 to 300 KB each, which S2 could not
+  measure, about 0.02 to 0.1 GB more.
 - **Quarto:** every timed build failed, which fails T, Z and P: corpus A exits 1 in all
   three runs (79.9 to 85.5 s, 30 pages missing), and all three corpus B runs were stopped
   at the 1,800 s limit, with no site written. Peaks: corpus A 0.83 to 0.90 GB, corpus B
@@ -147,20 +160,29 @@ bandwidth limit of 100 GB per month." GitHub's runner figures on the day are in
 
 **Size by kind,** MyST. Corpus A scaled to 1,000 notebooks: HTML 0.652 GB, JSON 0.290 GB
 (0.229 GB of it the pages' data files), `.ipynb` copies 0.559 GB, images 0.214 GB, the
-rest 0.027 GB; on this scaling the site reaches 10^9 bytes at about 570 notebooks.
-Corpus B as built: HTML 0.971 GB, JSON 0.262 GB, `.ipynb` copies 0.554 GB, images
-0.024 GB (the copies share their images), the rest 0.015 GB. Three things make it large:
+rest 0.027 GB; on this scaling the site reaches 10^9 bytes at about 570 notebooks (843
+without the copies). With the page list growing as above and images as in corpus A, it
+reaches 10^9 bytes at about 520 notebooks (about 690 without the copies), and about
+2.1 GB at 1,000, more than corpus B's 1.826 GB mostly because corpus B's copies share
+their images. Corpus B as built: HTML 0.971 GB, JSON 0.262 GB, `.ipynb` copies 0.554 GB,
+images 0.024 GB (the copies share their images), the rest 0.015 GB. Three things make it
+large:
 - the downloadable `.ipynb` copies, as for any tool;
 - the list of the site's pages in every page, above;
 - each page's data is written twice: once as the page's JSON file, which the theme
-  fetches for client-side navigation, and once inline in the page's HTML, for
-  hydration. By script, 36.6 MB of the 64.2 MB of HTML in the 112 legacy pages (57%) is
-  that inline data.
+  fetches for previews of cross-references to other pages, and once inline in the
+  page's HTML, for hydration. By script, 36.6 MB of the 64.2 MB of HTML in the 112
+  legacy pages (57%) is that inline data.
 
 **Does serving downloads from the content repository help?** For MyST, not enough alone:
 1.272 GB in corpus B, 1.183 GB scaled. The fixes it needs are under the recommendation.
 For Quarto, without the three notebooks and scaling corpus A (no corpus B without them was
-built), the projected size is 0.982 GB with the copies and 0.470 GB without.
+built), the projected size is 0.982 GB with the copies and 0.470 GB without. That leaves
+out the three, whose `.ipynb` copies are 6.79 MB of corpus A's 62.62 MB (098 alone
+5.01 MB). Adding just their copies and scaling over 112 notebooks gives about 1.016 GB;
+with pages of average size for them as well, about 1.029 GB. With the copies, Quarto
+would probably still miss P once R is fixed; it would meet it only if downloads come
+from the content repository.
 
 ## C
 
@@ -178,7 +200,10 @@ Under the reference policy, with each tool's own inline scripts hashed:
   JavaScript outputs; and MathJax 4's speech worker created from a `blob:` URL
   (`worker-src`, 88 pages). Tool violations triggered by content on 4 pages; notebook
   violations on 13 legacy pages (87 in all), which the sanitiser would remove. The four
-  functional checks pass. No option moves those scripts to the site (`settled.md`).
+  functional checks pass. No option moves those scripts to the site (`settled.md`). The
+  listing reaches 112 entries on a site of 111 notebooks: all 111, and an external link
+  in the description on 066's card, which the checker reads as one more page because it
+  takes the last part of every link's path.
 
 ## W
 
@@ -211,47 +236,66 @@ W6 likely 9 (4 to 18); W7 likely 1 (0.5 to 1.5).
 | W6 sanitiser (O4 15 / 98, O5 3 / 9; notebook violations on 13 pages) | No | As estimated from the controls: a Lua filter or a pre-render step that removes scripts and handlers and shows the static fallback. Done before the render, it also removes the widget and JavaScript outputs for which Quarto adds require.js and jQuery. | 2 / 4 / 7 | `sanitise.lua` or a pre-render script; `_quarto.yml` |
 | W6 notebooks that stop the build (008, 098, 104) | No | A pre-render step that checks each notebook and repairs or reports what Quarto cannot render: metadata that does not parse as YAML (098), image data that is not valid base64 (104). 008's cause is not known: Pandoc runs for more than an hour on it alone. It may need a change upstream in Pandoc or Quarto, which no estimate here covers. | 1.5 / 3 / 6, and 008 not estimated | a pre-render script; `_quarto.yml` |
 | W6 maths (M1 16 / 388, M2 2 / 4, M3 1 / 2) | Partly | The control fix, a Lua filter for JupyterLab's dollar rule (1 / 2 / 4), at larger scope; 288 of the M1 instances are in two Julia notebooks. | 1.5 / 3 / 6 | `jupyter-dollars.lua`; `_quarto.yml` |
-| W6 markdown (D1 27 / 90, L4 9 / 40) | Partly | Quarto reads a notebook's markdown as Pandoc's markdown, not as JupyterLab does. A pre-render conversion or a filter for the differences. Causes not examined. | 2 / 4 / 8 | a pre-render script or filter |
+| W6 markdown (D1 27 / 104, L4 9 / 35) | Partly | Quarto reads a notebook's markdown as Pandoc's markdown, not as JupyterLab does. A pre-render conversion or a filter for the differences. Causes not examined. | 2 / 4 / 8 | a pre-render script or filter |
 | W6 outputs (O1 9 / 28, O3 1 / 4) | Partly | Causes not examined. | 1 / 2 / 4 | a filter or template partials |
 | W6 layout (L1 72 / 72) | Partly | About two pages in three scroll sideways at one of the two widths: styles for wide code and outputs. | 0.5 / 1 / 2 | `styles.css`; `_quarto.yml` |
-| W6 broken pages (B2 2 / 2) | Partly | Cells that do not pair, on 041 and 048. | 0.5 / 1 / 2 | not known |
 | W7 inline handler (113 pages) | No | A template partial without it, or a post-render step moving it into a script served from the site. | 0.5 / 1 / 2 | a template partial; `_quarto.yml` |
 | W7 scripts from other origins (102 pages) | No | The polyfill: a template partial without it, which current browsers do not need. require.js and jQuery go with the outputs the sanitiser removes. | 0.5 / 1 / 2 | a template partial |
 | W7 speech worker from `blob:` (88 pages) | No | MathJax's configuration, served from the site, turning off its speech worker or loading it from a file. | 0.5 / 1 / 2 | the site's MathJax configuration |
 | W7 policy tag | Partly | As for MyST. | 0.5 / 1 / 1.5 | a post-build script |
 
-W6 likely 18 (9 to 35), and 008 not estimated; W7 likely 4 (2 to 7.5).
+W6 likely 17 (8.5 to 33), and 008 not estimated; W7 likely 4 (2 to 7.5). The row for B2 on
+041 and 048 (0.5 / 1 / 2) is gone with the correction that found their cells.
 
 ## Recommendation (provisional)
 
 Neither tool meets every hard line, so section 5's third case applies: each tool's missed
 lines, whether each is fixable by work or inherent, and a pick.
 
-**MyST misses P.** It can be fixed by work, and needs three changes; no two of them are
-enough:
+**MyST misses P.** It can be fixed by work. It needs the first three changes below, of
+which no two are enough, and the fourth to keep the margin:
 1. **Serve the `.ipynb` downloads from the content repository,** not from the site: the
    notebook header's download link points there, and the copies are left out of the
    deploy. Corpus B 1.826 GB to 1.272 GB; corpus A scaled 1.742 GB to 1.183 GB.
-   0.5 / 1 / 2 person-days, alongside W5's download button.
+   0.5 / 1 / 2 person-days, alongside W5's download button. **An owner choice:** the
+   design's section 6.4 offers download for every notebook, and criterion P counts the
+   copies in the site; this changes where the download is served from.
 2. **Stop carrying the list of every page in every page:** for example, the navigation
    links to the gallery, which lists the notebooks, and to the previous and next pages,
-   and the list is left out of the inline data. That saves about 0.44 GB in corpus B (to
-   about 0.83 GB) and about 0.05 GB on corpus A scaled (to 1.13 GB), where the list is
-   short. 1 / 2 / 4 person-days in QuantEcon's theme workspace.
-3. **Write each page's data once:** leave out the page JSON files, and have the theme load
-   the next page in full when a link is followed, instead of fetching its JSON. That
-   saves 0.229 GB, to about 0.60 GB in corpus B and about 0.90 GB on corpus A scaled.
-   2 / 4 / 8 person-days in the theme workspace; uncertain, since the theme's router
-   expects the JSON. Leaving out the inline copy instead would save more, but changes how
-   the theme brings its pages to life in the browser: larger and less sure.
+   and the root loader leaves the list out of the data it puts in each page. That saves
+   about 0.44 GB in corpus B (to about 0.83 GB) and about 0.05 GB on corpus A scaled (to
+   1.13 GB), where the list is short. 1 / 2 / 4 person-days.
+3. **Write each page's data once:** leave out the page JSON files after the build. In a
+   static build, links already load the next page in full (`reloadDocument` in the
+   workspace's `Document.tsx`); the JSON is fetched only by previews of
+   cross-references to other pages. That saves 0.229 GB, to about 0.60 GB in corpus B
+   and about 0.90 GB on corpus A scaled. 1 / 2 / 4 person-days, lowered from the 2 / 4 /
+   8 first given, which assumed the theme's navigation needed the JSON. Leaving out the
+   inline copy instead would save more, but changes how the theme brings its pages to
+   life in the browser: larger and less sure.
+4. **Keep remote images remote.** mystmd 1.15.0 has no setting for it: its image step
+   downloads every remote image in a site build, and the one switch that skips the
+   step, `useExistingImages`, is set only by its markdown export. Plugin transforms run
+   before that step, so a plugin in the workspace can turn a remote image into a node
+   the step does not touch, drawn by the theme as a plain `<img>` with its URL; the
+   reference policy allows `img-src https:`. 0.5 / 1 / 2 person-days. Without it, the
+   images add about 0.02 to 0.1 GB, which can use up the margin.
 
-With all three, P is about 0.90 GB (corpus A scaled is now the larger, since corpus B's
+**Where the changes fall.** Changes 2 to 4 need no change to mystmd or to the upstream
+`@myst-theme` packages: the navigation (`ContentsRail.tsx`), the root loader
+(`root.tsx`), the page routes, the renderer map and the plugins are all in QuantEcon's
+theme workspace, and removing the JSON files is a post-build step. Two upstream
+components lose a feature unless the workspace replaces them: `myst-to-react`'s card for
+a link to another page reads the page list, and falls back to a plain link without it;
+its cross-reference preview fetches the other page's JSON.
+
+With all four, P is about 0.90 GB (corpus A scaled is now the larger, since corpus B's
 copies share their images): under the line by about 0.10 GB, reaching it at about 1,110
 notebooks. Without the second, corpus B stays at about 1.04 GB; without the third, corpus
 A scaled stays at 1.13 GB. Lossless recompression of the images (0.214 GB scaled) would
 add margin.
 
-P for MyST: 3.5 / 7 / 14 person-days, with a thin margin after it.
+P for MyST: 3 / 6 / 12 person-days, with a thin margin after it.
 
 **Quarto misses R, T, Z, P and C.**
 - **R:** 098 and 104 can be handled by a pre-render check (W6 above). 008 is not
@@ -264,42 +308,48 @@ P for MyST: 3.5 / 7 / 14 person-days, with a thin margin after it.
   option to render in parallel. Rendering parts of the site side by side and joining
   them was not tried; the listing page and the search index need the whole site.
 - **Z and P:** they fail with the builds. Without the three notebooks, scaling corpus A
-  (no corpus B without them was built): 6,133 files, largest file 7.4 MiB; 0.982 GB with
-  the copies, under the line by 0.018 GB and reaching it at 1,019 notebooks; 0.470 GB
-  without them. Met once R is.
+  (no corpus B without them was built): 6,133 files; the largest file in that corpus A
+  build is 7.4 MiB, but Z's largest file in corpus B was not measured for Quarto. Size
+  0.982 GB with the copies and 0.470 GB without; with the three notebooks' copies added,
+  about 1.016 GB, and about 1.029 GB with pages of average size for them (T, Z and P
+  above). So once R is fixed, Quarto would probably still miss P with the copies, and
+  would meet it only if downloads come from the content repository, as for MyST.
 - **C:** fixable by work, W7 likely 4 person-days (2 to 7.5), through template partials
   and the site's MathJax configuration.
 
-**Pick: MyST, with the three fixes for P.** The reasons:
+**Pick: MyST, with the four fixes for P.** The reasons:
 - it misses one hard line, and the fixes lie in the theme workspace QuantEcon already
-  maintains; Quarto misses all five, its time is inherent to it, and one of its stopping
-  notebooks is unexplained;
+  maintains, with no change upstream; Quarto misses all five, its time is inherent to
+  it, and one of its stopping notebooks is unexplained;
 - it meets C with no change, and T with a wide margin (402.4 s, and 10.953 GB of memory);
-- it has fewer faults on most codes: no page missing, B2 1 against 2, M1 13 against
-  388, D1 7 against 90, O4 0 against 98, O5 0 against 9, L1 3 against 72, L4 4
-  against 40. Quarto has fewer on M2 (4 against 18), M3 (2 against 22) and O1 (28
-  against 44). O3 is level.
+- it has fewer faults on most codes: no page missing, M1 13 against 388, D1 7 against
+  104, O4 0 against 98, O5 0 against 9, L1 3 against 72, L4 4 against 35. Quarto has
+  fewer on B2 (0 against 1), M2 (4 against 18), M3 (2 against 22) and O1 (28 against
+  44), on three fewer notebooks. O3 is level.
 
 **Weakest margins:** P after the fixes, about 0.10 GB, which runs out at about 1,110
-notebooks; then the maths codes M2 and M3. MyST's corpus B time is also above its corpus A
-time scaled (197.6 s against 132.3 s), though far under the line.
+notebooks. Without the fourth fix, the remote images alone, at an assumed 0.02 to 0.1 GB,
+could use up most or all of it. Then the maths codes M2 and M3. MyST's corpus B time is
+also above its corpus A time scaled (197.6 s against 132.3 s), though far under the
+line.
 
 **Cost,** likely, low to high, in person-days: W1–W4 11.5 (6 to 18), W5 4 (2 to 6), W6 9
-(4 to 18), W7 1 (0.5 to 1.5), and the P fixes 7 (3.5 to 14). That comes to **32.5 (16 to
-57.5)**.
+(4 to 18), W7 1 (0.5 to 1.5), and the P fixes 6 (3 to 12). That comes to **31.5 (15.5 to
+55.5)**; without W6, for comparison with the custom renderer below, **22.5 (11.5 to
+37.5)**.
 
 **The custom renderer,** set out as section 5 requires, since neither tool meets every
 hard line. Each part is estimated as W is:
 
-| Part | What it needs | Estimate |
-|---|---|---|
-| HTML for the inventory's output and MIME types | Markdown cells as JupyterLab renders them; streams and errors, with ANSI colours; `text/plain`, `text/html`, `text/markdown`, `text/latex`, PNG, JPEG, GIF and SVG; the static fallback for the outputs the design removes. nbconvert's exporters could be its core. | 4 / 7 / 12 |
-| Maths for the constructs it counts | MathJax served from the site, maths found by JupyterLab's rule, the constructs the inventory counts. | 1 / 2 / 4 |
-| The sanitiser | JupyterLab's allowlist; scripts and handlers removed; the static fallback shown. | 2 / 3 / 5 |
-| Page shell, notebook header, card and discussion panel | Layout at both widths; the header from `meta.yml`, with download and Colab buttons; the card; comments from a JSON file with "Reply on GitHub". | 4 / 6 / 10 |
-| Gallery pages from `gallery.json` | Sort and filter; topic and level pages; RSS; sitemap. | 2 / 4 / 6 |
-| Search | An index written at build time and a script served from the site, working under the policy. | 2 / 3 / 5 |
-| Pages that meet the policy by construction | No inline scripts or handlers, every asset served from the site, the tag in each page. | 0.5 / 1 / 2 |
+| Part | What it needs | Evidence | Estimate | What would change |
+|---|---|---|---|---|
+| HTML for the inventory's output and MIME types | Markdown cells as JupyterLab renders them; streams and errors, with ANSI colours; `text/plain`, `text/html`, `text/markdown`, `text/latex`, PNG, JPEG, GIF and SVG; the static fallback for the outputs the design removes. | The inventory's counts of output and MIME types; nbconvert wrote a reference page for every corpus A notebook, none failing, so its exporters could be the core. | 4 / 7 / 12 | a new renderer module and its templates |
+| Maths for the constructs it counts | MathJax served from the site, maths found by JupyterLab's rule, the constructs the inventory counts. | The reference typesets the legacy maths with MathJax; the M codes above are measured against it. | 1 / 2 / 4 | the templates; the site's MathJax and its configuration |
+| The sanitiser | JupyterLab's allowlist; scripts and handlers removed; the static fallback shown. | Quarto's O4 15 / 98 and O5 3 / 9 show the work with no sanitiser; the manual theme's sanitiser (`outputHtml.server.ts`) shows the approach. | 2 / 3 / 5 | a sanitiser module, with tests |
+| Page shell, notebook header, card and discussion panel | Layout at both widths; the header from `meta.yml`, with download and Colab buttons; the card; comments from a JSON file with "Reply on GitHub". | The design's section 6; W1–W5 for the tools (`settled.md`), where each tool provides part of this. | 4 / 6 / 10 | page templates, styles and a small script |
+| Gallery pages from `gallery.json` | Sort and filter; topic and level pages; RSS; sitemap. | The design's section 6.3; both tools' listings reached every notebook. | 2 / 4 / 6 | a gallery generator and its templates |
+| Search | An index written at build time and a script served from the site, working under the policy. | Both tools' searches work under the policy; Quarto's shows at most 50 results. | 2 / 3 / 5 | an index builder and a search script |
+| Pages that meet the policy by construction | No inline scripts or handlers, every asset served from the site, the tag in each page. | Every tool violation under C came from a tool's template or runtime, some triggered by content. | 0.5 / 1 / 2 | the templates; `csp-tag.js` as a build step |
 
 That comes to likely **26 (15.5 to 44)**. It covers building it, not the faults a first
 build of it would show, which MyST's W6 counts for MyST. Its size, judged from MyST's own
@@ -311,18 +361,21 @@ per notebook with four at a time, wrote the corpus A reference in 77 s, which sc
 about 680 s for 1,000 notebooks. Much of that may be starting a process for each notebook,
 which a renderer of its own need not do, but S2 did not measure it.
 
-**How close the call is, and what would reverse it.** On likely estimates the custom
-renderer (26) is cheaper than MyST with its fixes (32.5), and the two are within each
-other's spread. MyST is the surer of the two because it is built and measured: its T, Z
-and C and its fault counts are known, and only the second and third P fixes are unproven.
-Every part of the custom renderer is unbuilt and unmeasured, its time included. Three
-things would reverse the pick, in favour of the custom renderer:
-- the theme proving unable to drop the page list or the page JSON cheaply;
+**How close the call is, and what would reverse it.** Like for like, leaving out the
+fixing of faults on both sides, MyST costs 22.5 (11.5 to 37.5) against the custom
+renderer's 26 (15.5 to 44). Counting MyST's W6 for the faults it already shows, MyST
+costs 31.5 (15.5 to 55.5), and the custom renderer's own faults are not counted. Either
+way the spreads overlap. MyST is also the surer of the two because it is built and
+measured: its T, Z and C and its fault counts are known, and only the P fixes are
+unproven. Every part of the custom renderer is unbuilt and unmeasured, its time included.
+Three things would reverse the pick, in favour of the custom renderer:
+- the theme proving unable to drop the page list or the page JSON, or to keep remote
+  images remote, cheaply;
 - the gallery expected to grow well past about 1,100 notebooks;
 - the owner's look rejecting MyST's rendering.
 
 **W6, W7 and what S2 does not measure.**
-- W6 and W7 are above: MyST 9 and 1, Quarto 18 (with 008 not estimated) and 4.
+- W6 and W7 are above: MyST 9 and 1, Quarto 17 (with 008 not estimated) and 4.
 - QuantEcon already maintains the MyST theme workspace (design, section 6.1), which
   favours MyST.
 - The skills of whoever maintains the site matter:
@@ -346,7 +399,15 @@ things would reverse the pick, in favour of the custom renderer:
    so its time cannot be measured as written. A build stopped at the limit is a failed
    build: it fails T, Z and P, and the cause is reported. The limit was added after the
    controls-only and corpus A runs, all of which ended within 90 s, so it could not have
-   acted on them; every later timed run had it.
+   acted on them; every later timed run had it. It changed no outcome: no MyST run came
+   near it (the longest took 213.1 s), and corpus B holds copies of 104 and 098, each of
+   which exits 1 when rendered alone, so a Quarto corpus B build without the limit would
+   either never end or fail at one of them, after the 008 copy.
+3. **A kernel was installed but not used in the first Quarto runs.** The controls-only
+   and corpus A Quarto runs ran with a `python3` kernelspec and ipykernel installed in
+   Quarto's own environment. No build used them: no notebook was executed, and the builds
+   ran Quarto with a Python that has no Jupyter (see "No kernel" under the corrections).
+   They were removed after round 2 of the phase 1 review, before the corpus B runs.
 
 No build came near T's memory line, and none was stopped for memory.
 
@@ -375,6 +436,18 @@ each is listed with its counts before and after.
 - **Checker fix from round 2** (`2387d5f`, F2): Quarto's input selector now reads the
   input of cells Pandoc cannot highlight. Quarto's B2 on 027 went from 1 to 0; nothing
   else changed on any page of either tool.
+- **Checker fix from the first review of the results** (`88945ad`): on 041 and 048
+  Quarto wrote the code cells without their `div.cell` wrapper, each input in its
+  copy-button scaffold with its output blocks directly after it, and the cell selector
+  found no cells there (by script: 44 and 13 inputs, and 0 and 11 outputs, outside any
+  cell; no other notebook page has such input). The checker now also takes such an
+  input with the output blocks that follow it; fixture 65. Before and after, Quarto:
+  041 B2 1 to 0, D1 1 to 15 and L4 9 to 4, as its markdown is now compared run by run
+  between cells; 048 B2 1 to 0. In all, B2 2 / 2 to 0 / 0, D1 27 / 90 to 27 / 104, L4
+  9 / 40 to 9 / 35. No other count changed on any page of either tool, nor any policy
+  violation; MyST's counts did not change. The reads without the policy in this run
+  used the timed build of Quarto without the three, which differs from the one read
+  before only in 12 pages' titles (see R).
 - **The policy tag** (`7f5efff`): HTML files with no `<head>` start tag now get the
   policy. Tagging stopped on 27 such files in MyST's corpus A site, before any checker
   run on a legacy page.
@@ -407,6 +480,15 @@ Each table in `results-tables.md` gives the counts before and after for both too
   alone, which are reported for their exit status and time only.
 
 ## Known issues
+
+In `build.py`, left as they are, since every timed run used it as committed:
+- peak memory includes `build.py`'s own process, a small Python process, the same for
+  both tools;
+- the processes that count as other builds (`TOOL_COMM`) leave out `python` and
+  `jupyter`, so other Python work on the machine would not have discarded a run (the
+  load guard still applied);
+- a discarded run's time is not recorded, only its load at the start and the number of
+  other processes.
 
 From the phase 1 review, left as they are: `classify.py` places a violation by its element
 and does not use its source file; Quarto's search shows at most 50 results; and MyST

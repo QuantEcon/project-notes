@@ -32,6 +32,9 @@ TOOLS = {
     "theme": os.environ.get("S2_THEME", ""),              # the manual theme's built bundle
     "mathjax": os.environ.get("S2_QUARTO_MATHJAX", ""),   # output of `build.py mathjax`
     "mathjax2": os.environ.get("S2_MATHJAX2", ""),        # the npm package mathjax@2.7.7
+    # The Python Quarto uses (rule 3): one with no Jupyter, so that no kernel can be
+    # found. Quarto's own venv holds ipykernel and a kernelspec; it is never used.
+    "quarto_python": os.environ.get("S2_QUARTO_PYTHON", "/usr/local/bin/python3"),
 }
 CPUS = "0-3"  # four CPUs for every timed build (criterion T)
 NO_NETWORK = ["unshare", "-n", sys.executable, "-I", str(HERE / "lo-up-exec.py")]
@@ -187,7 +190,8 @@ def run(tool, site, out):
     peak, done, foreign = [0], threading.Event(), set()
     load_start = load1()
     start = time.monotonic()
-    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    env = dict(os.environ, QUARTO_PYTHON=TOOLS["quarto_python"]) if tool == "quarto" else None
+    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
 
     def sample():
         while not done.is_set():

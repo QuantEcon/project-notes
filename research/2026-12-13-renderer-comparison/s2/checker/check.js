@@ -6,11 +6,15 @@
 // depends on the network.
 //
 // Usage:
-//   node check.js pages RENDERER TAGGED_SITE OPEN_SITE REF_TAGGED NOTEBOOKS STEMS OUT.json
+//   node check.js pages RENDERER TAGGED_SITE OPEN_SITE REF_TAGGED NOTEBOOKS STEMS OUT.json [RUN.json]
 //   node check.js csp RENDERER TAGGED_SITE OPEN_SITE WORD OUT.json
 //     TAGGED_SITE carries the policy tag (csp-tag.js), OPEN_SITE is the same build
 //     without it; REF_TAGGED is the reference folder, tagged; NOTEBOOKS holds the
 //     .ipynb inputs; STEMS is a comma-separated list, the plain control first.
+//     RUN.json is `build.py run`'s record of the build: if its exit code is not
+//     zero, every notebook gets B1.
+//   Reads without the policy are served the local copies of offline.js in place
+//   of the template scripts it lists (run `node offline.js fetch` first).
 'use strict';
 
 const fs = require('node:fs');
@@ -21,6 +25,7 @@ const extractPage = require('./extract.js');
 const { classifyNotebook } = require('./notebook.js');
 const { notebookFaults } = require('./faults.js');
 const { serve } = require('./serve.js');
+const { copies } = require('./offline.js');
 
 const SELECTORS = JSON.parse(fs.readFileSync(path.join(__dirname, 'selectors.json'), 'utf8'));
 const SIZES = { desktop: [1280, 800], phone: [390, 844] };
@@ -60,16 +65,38 @@ function stylesLoaded(sel) {
   return sheets.some((s) => s.href && re.test(new URL(s.href).pathname) && rules(s) > 0);
 }
 
+// Runs in the page before its own scripts. A blocked load fires its violation
+// with no element as its target (an external script, an image, a stylesheet, a
+// frame), so the elements that name the blocked URL are found when it fires; a
+// load no element names (a CSS url(), a script-made request) matches none. Repeated
+// reports of one blocked load are kept once. URLs stay in the page.
 function cspListener() {
   window.__s2csp = [];
+  const seen = new Set();
+  const FROM_ELEMENTS = /^(img|script|style|frame|child|media|object|font|manifest|prefetch)-src(-elem)?$/;
+  const urlsOf = (el) => {
+    const out = [];
+    const add = (v) => { if (v) { try { out.push(new URL(v.trim(), document.baseURI).href.split('#')[0]); } catch { /* not a URL */ } } };
+    for (const a of ['src', 'href', 'data', 'poster', 'xlink:href']) add(el.getAttribute(a));
+    const ss = el.getAttribute('srcset');
+    if (ss) ss.split(',').forEach((part) => add(part.trim().split(/\s+/)[0]));
+    return out;
+  };
   document.addEventListener('securitypolicyviolation', (e) => {
     const t = e.target;
-    window.__s2csp.push({
-      directive: e.effectiveDirective || e.violatedDirective,
-      blocked: e.blockedURI || '',
-      source: e.sourceFile || '',
-      el: t && t.nodeType === 1 ? t : null,
-    });
+    const directive = e.effectiveDirective || e.violatedDirective;
+    const blocked = e.blockedURI || '';
+    const el = t && t.nodeType === 1 ? t : null;
+    let matches = null;
+    if (!el && FROM_ELEMENTS.test(directive) && /^[a-z][a-z0-9+.-]*:/i.test(blocked)) {
+      const k = `${directive} ${blocked}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      const want = blocked.split('#')[0];
+      matches = [...document.querySelectorAll('[src], [href], [data], [poster], [srcset]')]
+        .filter((x) => urlsOf(x).includes(want));
+    }
+    window.__s2csp.push({ directive, blocked, source: e.sourceFile || '', el, matches });
   }, true);
 }
 
@@ -87,20 +114,43 @@ function readViolations(contentSel) {
     let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return `${el.tagName.toLowerCase()}|${el.getAttribute('type') || ''}|${(h >>> 0).toString(16)}`;
   };
+  // inContent: true or false from the element, or from every element naming a
+  // blocked load; 'unknown' where no element names it, or elements both inside and
+  // outside the content area do.
+  const place = (v) => {
+    if (v.el) return { inContent: !!(v.el.closest && v.el.closest(contentSel)), target: sig(v.el) };
+    if (!v.matches) return { inContent: false, target: 'document' };
+    if (!v.matches.length) return { inContent: 'unknown', target: 'document' };
+    const inside = v.matches.filter((x) => x.closest(contentSel)).length;
+    const inContent = inside === v.matches.length ? true : inside === 0 ? false : 'unknown';
+    return { inContent, target: sig(v.matches[0]) };
+  };
   return (window.__s2csp || []).map((v) => ({
     directive: v.directive,
     blocked: cat(v.blocked),
     source: v.source ? cat(v.source) : 'none',
-    inContent: !!(v.el && v.el.closest && v.el.closest(contentSel)),
-    target: sig(v.el),
+    ...place(v),
   }));
 }
 
-function externalTemplateScripts(contentSel) {
+// Template scripts from another origin that offline.js has no copy of.
+function uncoveredTemplateScripts([contentSel, covered]) {
   return [...document.querySelectorAll('script[src]')].filter((s) => {
     if (s.closest(contentSel)) return false;
-    try { return new URL(s.src, location.href).origin !== location.origin; } catch { return false; }
+    try { return new URL(s.src, location.href).origin !== location.origin && !covered.includes(s.src); } catch { return false; }
   }).length;
+}
+
+const COPIES = copies();
+// Aborts every request to another origin, except, in a read without the policy,
+// those offline.js has a copy of, which are answered with the copy.
+async function guardRoutes(page, withCopies) {
+  await page.route((u) => !/^https?:\/\/127\.0\.0\.1[:/]/.test(u.toString()) && !/^(data|blob):/.test(u.toString()),
+    (r) => {
+      const body = withCopies ? COPIES.get(r.request().url()) : null;
+      if (body == null) return r.abort('blockedbyclient');
+      return r.fulfill({ status: 200, contentType: 'text/javascript', body, headers: { 'access-control-allow-origin': '*' } });
+    });
 }
 
 async function settle(page, sel) {
@@ -119,13 +169,13 @@ async function settle(page, sel) {
   await page.waitForTimeout(sel.settleMs || 500);
 }
 
-// Loads one page and reads it. `full` adds the model, layout and style checks.
-async function readPage(browser, url, sel, full) {
+// Loads one page and reads it. `full` adds the model, layout and style checks;
+// `open` marks a read without the policy, served the template script copies.
+async function readPage(browser, url, sel, full, open = false) {
   const context = await browser.newContext({ viewport: { width: SIZES.desktop[0], height: SIZES.desktop[1] } });
   const page = await context.newPage();
   const errors = []; const styleFailures = new Set(); let consoleViolations = 0;
-  await page.route((u) => !/^https?:\/\/127\.0\.0\.1[:/]/.test(u.toString()) && !/^(data|blob):/.test(u.toString()),
-    (r) => r.abort('blockedbyclient'));
+  await guardRoutes(page, open);
   page.on('pageerror', (e) => errors.push(key(e.message)));
   const isStyle = (r) => ['stylesheet', 'font'].includes(r.resourceType());
   // A request that answers with an HTTP error also fires requestfailed: count it once.
@@ -142,7 +192,7 @@ async function readPage(browser, url, sel, full) {
     await settle(page, sel);
     out.violations = await page.evaluate(readViolations, sel.content);
     out.consoleViolations = consoleViolations;
-    out.externalScripts = await page.evaluate(externalTemplateScripts, sel.content);
+    out.uncoveredScripts = await page.evaluate(uncoveredTemplateScripts, [sel.content, [...COPIES.keys()]]);
     if (full) {
       out.model = await page.evaluate(extractPage, sel);
       out.layout = { desktop: await page.evaluate(measureLayout, sel) };
@@ -161,14 +211,13 @@ async function readPage(browser, url, sel, full) {
 }
 
 // Reads and compares one notebook. Uncaught errors count for B2 where they occur
-// both under the policy and without it. Offline, an error on a page whose
-// template loads a script from another origin cannot be told apart from one the
-// missing script causes, so such errors are kept apart (offlineErrors) and do not
-// count for B2 (a rule 1 deviation, the same for both tools).
-// job.sel and job.refSel default to the renderer's and the reference's selector
-// sets; the fixtures pass their own.
+// both under the policy and without it; the read without it is served offline.js's
+// copies of the template's remote scripts, so it shows the page as it would be
+// without the policy. job.sel and job.refSel default to the renderer's and the
+// reference's selector sets; the fixtures pass their own. job.buildExit is the
+// build's exit code.
 async function checkNotebook(browser, job) {
-  const { renderer, stem, tagged, open, ref, nbPath, plainActive } = job;
+  const { renderer, stem, tagged, open, ref, nbPath, plainActive, buildExit } = job;
   const sel = job.sel || SELECTORS[renderer];
   const refSel = job.refSel || SELECTORS.reference;
   const exists = fs.existsSync(path.join(job.taggedDir, pageFile(sel, stem)));
@@ -177,12 +226,10 @@ async function checkNotebook(browser, job) {
     result.tool = { missing: true };
   } else {
     const t = await readPage(browser, pageUrl(tagged, sel, stem), sel, true);
-    const o = await readPage(browser, pageUrl(open, sel, stem), sel, false);
-    const both = t.errors.filter((k) => o.errors.includes(k));
-    const offline = Math.max(t.externalScripts || 0, o.externalScripts || 0) > 0;
-    t.errorsBoth = offline ? 0 : both.length;
-    t.offlineErrors = offline ? both.length : 0;
+    const o = await readPage(browser, pageUrl(open, sel, stem), sel, false, true);
+    t.errorsBoth = t.errors.filter((k) => o.errors.includes(k)).length;
     t.policyOnlyErrors = t.errors.filter((k) => !o.errors.includes(k)).length;
+    t.uncoveredScripts = Math.max(t.uncoveredScripts || 0, o.uncoveredScripts || 0);
     result.tool = t;
   }
   if (ref) {
@@ -190,7 +237,7 @@ async function checkNotebook(browser, job) {
     result.ref = refExists ? await readPage(browser, pageUrl(ref, refSel, stem), refSel, true) : { missing: true };
   }
   const nb = classifyNotebook(JSON.parse(fs.readFileSync(nbPath, 'utf8')));
-  const { counts, notes } = notebookFaults({ tool: result.tool, ref: result.ref, nb, plainActive });
+  const { counts, notes } = notebookFaults({ tool: result.tool, ref: result.ref, nb, plainActive, buildExit });
   result.counts = counts;
   result.notes = notes;
   return result;
@@ -205,12 +252,13 @@ async function pool(items, n, fn) {
 }
 
 async function pagesMode(args) {
-  const [renderer, taggedDir, openDir, refDir, nbDir, stemList, outFile] = args;
+  const [renderer, taggedDir, openDir, refDir, nbDir, stemList, outFile, runFile] = args;
   const stems = stemList.split(',');
+  const buildExit = runFile ? JSON.parse(fs.readFileSync(runFile, 'utf8')).exit : 0;
   const servers = await Promise.all([serve(taggedDir, 0), serve(openDir, 0), serve(refDir, 0)]);
   const [tagged, open, ref] = servers.map((s) => `http://127.0.0.1:${s.address().port}`);
   const browser = await chromium.launch();
-  const job = (stem, plainActive) => ({ renderer, stem, tagged, open, ref, taggedDir, refDir, plainActive,
+  const job = (stem, plainActive) => ({ renderer, stem, tagged, open, ref, taggedDir, refDir, plainActive, buildExit,
     nbPath: path.join(nbDir, `${stem}.ipynb`) });
   // The plain control first: what the tool puts in its content area there is the tool's.
   const plain = await checkNotebook(browser, job(stems[0], []));
@@ -224,12 +272,13 @@ async function pagesMode(args) {
     notes: r.notes,
     status: r.tool.status, failure: r.tool.failure || null,
     refStatus: r.ref ? r.ref.status : null, refFailure: r.ref ? r.ref.failure || null : null,
-    errorsBoth: r.tool.errorsBoth || 0, offlineErrors: r.tool.offlineErrors || 0, policyOnlyErrors: r.tool.policyOnlyErrors || 0,
+    errorsBoth: r.tool.errorsBoth || 0, policyOnlyErrors: r.tool.policyOnlyErrors || 0,
+    uncoveredScripts: r.tool.uncoveredScripts || 0,
     violations: r.tool.violations || [], consoleViolations: r.tool.consoleViolations || 0,
     maths: r.tool.model ? r.tool.model.runs.reduce((n, x) => n + x.maths, 0) : null,
     mathsErrors: r.tool.model ? r.tool.model.runs.reduce((n, x) => n + x.errors, 0) : null,
   }));
-  fs.writeFileSync(outFile, JSON.stringify({ renderer, plainActive, results }, null, 1));
+  fs.writeFileSync(outFile, JSON.stringify({ renderer, buildExit, plainActive, results }, null, 1));
   const total = {};
   for (const r of results) for (const [c, n] of Object.entries(r.counts)) total[c] = (total[c] || 0) + n;
   console.log(renderer, 'pages', results.length, JSON.stringify(total));
@@ -242,17 +291,16 @@ const stemOf = (href) => {
   return decodeURIComponent(p.split('/').pop() || '').replace(/\.html$/, '');
 };
 
-async function withPage(browser, fn) {
+async function withPage(browser, fn, open) {
   const context = await browser.newContext({ viewport: { width: SIZES.desktop[0], height: SIZES.desktop[1] } });
   const page = await context.newPage();
-  await page.route((u) => !/^https?:\/\/127\.0\.0\.1[:/]/.test(u.toString()) && !/^(data|blob):/.test(u.toString()),
-    (r) => r.abort('blockedbyclient'));
+  await guardRoutes(page, open);
   await page.addInitScript(cspListener);
   try { return await fn(page); } finally { await context.close(); }
 }
 
 // The notebooks the listing reaches, through its own page controls.
-async function listingReach(browser, base, sel) {
+async function listingReach(browser, base, sel, open) {
   return withPage(browser, async (page) => {
     await page.goto(base + sel.c.listing, { waitUntil: 'load' });
     await settle(page, sel);
@@ -272,10 +320,10 @@ async function listingReach(browser, base, sel) {
       await page.waitForTimeout(400);
     }
     return { reached: [...reached], violations };
-  });
+  }, open);
 }
 
-async function searchResults(browser, base, sel, word) {
+async function searchResults(browser, base, sel, word, open) {
   return withPage(browser, async (page) => {
     await page.goto(pageUrl(base, sel, 'plain-control'), { waitUntil: 'load' });
     await settle(page, sel);
@@ -286,10 +334,10 @@ async function searchResults(browser, base, sel, word) {
     await page.waitForTimeout(2000);
     const hits = await page.$$eval(sel.c.searchResults, (as) => as.map((a) => a.getAttribute('href')));
     return { results: [...new Set(hits.map(stemOf).filter(Boolean))], violations: await page.evaluate(readViolations, sel.content) };
-  });
+  }, open);
 }
 
-async function followLinks(browser, base, sel) {
+async function followLinks(browser, base, sel, open) {
   const out = [];
   for (const linkSel of sel.c.links) {
     out.push(await withPage(browser, async (page) => {
@@ -303,7 +351,7 @@ async function followLinks(browser, base, sel) {
       await settle(page, sel);
       const text = await page.evaluate((c) => { const e = document.querySelector(c); return e ? e.textContent.trim().length : 0; }, sel.content);
       return { link: linkSel, ok: page.url() !== before && text > 0 };
-    }));
+    }, open));
   }
   return out;
 }
@@ -316,14 +364,15 @@ async function cMode(args) {
   const sites = {};
   for (const [name, s] of [['policy', servers[0]], ['open', servers[1]]]) {
     const base = `http://127.0.0.1:${s.address().port}`;
-    const plain = await readPage(browser, pageUrl(base, sel, 'plain-control'), sel, true);
-    const active = await readPage(browser, pageUrl(base, sel, 'active-control'), sel, false);
-    const listing = await listingReach(browser, base, sel);
-    const search = await searchResults(browser, base, sel, word);
+    const open = name === 'open';
+    const plain = await readPage(browser, pageUrl(base, sel, 'plain-control'), sel, true, open);
+    const active = await readPage(browser, pageUrl(base, sel, 'active-control'), sel, false, open);
+    const listing = await listingReach(browser, base, sel, open);
+    const search = await searchResults(browser, base, sel, word, open);
     sites[name] = {
       maths: plain.model.runs.reduce((n, r) => n + r.maths, 0),
       mathsErrors: plain.model.runs.reduce((n, r) => n + r.errors, 0),
-      links: await followLinks(browser, base, sel),
+      links: await followLinks(browser, base, sel, open),
       listing: listing.reached.sort(),
       search: search.results.sort(),
       violations: { plain: plain.violations, active: active.violations, listing: listing.violations, search: search.violations },

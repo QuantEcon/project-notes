@@ -6,7 +6,8 @@ tool's configuration and the reference's command, the checker with its selectors
 maths-error elements, waits, fixtures and known answers, the machine, and the W1–W5
 estimates with W6 estimates for fixes the controls show. Everything here was made and
 run on 14 December 2026, on the settling site and the controls only. No legacy notebook
-had been copied, built or read when it was committed.
+had been copied, built or read when it was first committed. The last section lists the
+changes made after the phase 1 review, when the legacy builds had started.
 
 ## Files
 
@@ -16,7 +17,8 @@ had been copied, built or read when it was committed.
 | `build.py` | Prepares, builds, times and measures a site, and makes the reference pages. Prints only exit codes, times, sizes and counts. |
 | `lo-up-exec.py` | Brings up loopback in a new network namespace, so that builds run with no network. |
 | `sites/myst/myst.yml`, `sites/quarto/_quarto.yml`, `sites/quarto/index.qmd` | Each tool's whole configuration. |
-| `checker/` | The checker (`check.js`, `extract.js`, `notebook.js`, `faults.js`), the policy tag script (`csp-tag.js`), a local server (`serve.js`) and the selectors (`selectors.json`). |
+| `checker/` | The checker (`check.js`, `extract.js`, `notebook.js`, `faults.js`), the policy tag script (`csp-tag.js`), a local server (`serve.js`), the selectors (`selectors.json`), and the list of template scripts served from local copies in reads without the policy (`offline.js`). |
+| `classify.py` | Criterion C's classifier: notebook, tool, and tool-triggered-by-content violations. |
 | `checker/fixtures/` | The fixtures and their known answers (`fixtures.js`), the runner (`run-fixtures.js`), and the plain control's maths as each renderer draws it (`maths-*.html`, made by `snapshot-maths.js`). |
 
 ## Machine and timing method (criterion T)
@@ -57,7 +59,12 @@ had been copied, built or read when it was committed.
 | Chrome | Chromium 158.0.8127.88 (Playwright 1.63.0's build 1243), headless |
 | Checker dependency | parse5 7.3.0 |
 
-No Jupyter kernel is installed (`jupyter kernelspec list`: no kernels).
+No Jupyter kernel can be used. nbconvert's environment has none (`jupyter kernelspec
+list`: no kernels). Quarto finds Python through `QUARTO_PYTHON`, which `build.py` sets
+to `/usr/local/bin/python3`, a Python with no Jupyter (`quarto check jupyter` under the
+build's environment: "Path: /usr/local/bin/python3, Jupyter: (None)"). The PyPI
+`quarto-cli` environment Quarto is installed in does hold ipykernel 7.4.0 and a
+`python3` kernelspec, but Quarto never uses that environment's Python.
 
 ## Theme picked, and why
 
@@ -91,8 +98,10 @@ folder: `_site`.
 **Reference.** For each notebook, `jupyter nbconvert --to html --template lab
 --HTMLExporter.mathjax_url=mathjax2/MathJax.js?config=TeX-AMS_CHTML-full,Safe
 --output-dir OUT NOTEBOOK`, in the same no-network namespace, four at a time
-(`build.py reference`). The URL replaces the template's cdnjs MathJax 2.7.7 with the
-same version and configuration served from the folder.
+(`build.py reference`). nbconvert 7.18's default is
+`https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/latest.js?config=TeX-AMS_CHTML-full,Safe`,
+and `latest.js` loads the newest 2.x release from cdnjs, not 2.7.7 itself. The reference
+serves MathJax 2.7.7 from the folder, with the same configuration.
 
 **Runtime limits.** None set, for either tool. The defaults on this machine: Node's V8
 heap limit is 8,240 MiB; Quarto's own launcher passes Deno
@@ -113,8 +122,15 @@ running notebook scripts.
 
 `check.js` serves each folder on 127.0.0.1 and reads each page in headless Chrome at
 1280 × 800, then 390 × 844. Requests to any other origin are aborted, so no count
-depends on the network. Each tool page is read twice, with the policy tag and without
-it; the reference page once, tagged. It prints and stores only indices, counts, fault
+depends on the network, with one exception: in reads without the policy, the scripts
+Quarto's template loads from other origins are answered from local copies
+(`offline.js`, fetched by `node checker/offline.js fetch` and checked against the
+template's integrity hashes): jQuery 3.5.1 (npm), require.js 2.3.6 (jsDelivr's minified
+build of the npm package, the file the template's hash names), the widget embedder
+`@jupyter-widgets/html-manager` 1.0.15 (npm; the template's URL names no version), and
+an empty script for the es6 polyfill. Under the policy these scripts are blocked
+anyway. Each tool page is read twice, with the policy tag and without it; the
+reference page once, tagged. It prints and stores only indices, counts, fault
 codes, violation categories and hashes; an uncaught error's message is kept only as a
 hash. The selectors, maths-error elements and waits are in `checker/selectors.json`:
 
@@ -124,7 +140,7 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 | Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell` | `.jp-CodeCell` |
 | Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
-| Maths error | `.text-myst-warning-text`, `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
+| Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
 | Renderer-added text left out | heading `#` permalinks, equation links, copy buttons, output buttons, title-block items other than the h1 | anchor.js links, copy buttons, title-block metadata and categories | `¶` anchors, `In`/`Out` prompts, collapsers |
 | Wait before reading | load, network idle, images, 500 ms | MathJax: until the count of `mjx-container` is unchanged for five checks 200 ms apart and MathJax has started (at most 30 s), then 500 ms | MathJax 2's queue (`MathJax.Hub.Queue`), then 500 ms |
 | Tool stylesheet (L3) | `/_assets/root-*.css` | `site_libs/bootstrap/bootstrap*.min.css` | inline styles |
@@ -141,6 +157,12 @@ in the reference marks an undefined macro (red text) and a syntax error
   counted on that page. Otherwise one B2 for each distinct uncaught error that occurs
   both with and without the policy, and one if the code cells do not pair. Where they do
   not pair, the markdown is compared as one run and the cell checks are skipped.
+- **Pairing cells:** each page's code cells are paired with the notebook's, in order; a
+  notebook cell with empty source may be missing from a page. A cell one page leaves out
+  is judged by its outputs (O1 for each the reference shows), not as cells that do not
+  pair, and the markdown either side of it is joined on the page that shows it. Where a
+  page's cells cannot be paired with the notebook's, the pages' cells are paired with
+  each other if they are as many, and outputs are not judged.
 - **M1:** the run's raw TeX instances are compared in total, so that one expression shown
   raw on both pages with other delimiters (Quarto shows `$\frac{1}{2$` as
   `\(\frac{1}{2\)`) is not an excess.
@@ -155,26 +177,49 @@ in the reference marks an undefined macro (red text) and a syntax error
   tool's plain control.
 - **Reference failed:** the notebook is listed, and only B1, B2, L1–L3, O4, O5 (from the
   notebook's data) and shown escape codes are counted.
-- **B1 for a failed build** is given to every notebook when the results are gathered,
-  from the build's exit code.
+- **B1 for a failed build:** `check.js pages` takes the build's record from `build.py
+  run` and, if its exit code is not zero, gives every notebook B1, beside whatever else
+  its page shows.
+- **Policy violations** are placed by their element. A blocked load (an external
+  script, an image, a stylesheet, a frame) fires its violation with no element, so the
+  elements whose resolved `src`, `href`, `data`, `srcset` or `poster` equal the blocked
+  URL are found when it fires: inside the content area if they all are, outside if none
+  is, and "unknown" if none names it (a CSS `url()`, a request a script makes) or both
+  kinds do. Repeated reports of one blocked load are kept once. No URL is stored.
+- **A template script from another origin with no local copy** is counted on each page
+  (`uncoveredScripts`), so that any page where the read without the policy still lacks
+  one is known.
 
-**Deviation under rule 1 (both tools): B2's uncaught errors offline.** B2 counts an
-uncaught error only if it also occurs without the policy. With requests to other origins
-aborted, an error on a page whose template loads a script from another origin cannot be
-told apart from one caused by that script being absent offline. On such pages errors
-that occur in both runs are recorded as `offlineErrors` and not counted as B2. The
-nearest measurement is the same for both tools. Today it applies to every Quarto page
-(its template loads a polyfill whenever MathJax is the maths method, and require.js and
-jQuery from jsDelivr on pages with HTML or JavaScript outputs) and to no MyST page.
+B2 is measured as written for both tools: no deviation. Until the phase 1 review, errors
+on pages whose template loads a remote script were kept apart offline, which applied to
+every Quarto page and no MyST page; the local copies replaced that.
+
+**Criterion C's classes** (`classify.py`), from criteria.md, section 4, C step 3. The
+baseline pages are the plain control, the listing pages and the search. *Notebook:* the
+element lies inside the content area, and no element with the same signature (tag, type,
+hash of source or text) lies there on the plain control. *Tool:* outside the content
+area, or inside it with the plain control's signature. *Tool, triggered by content:* a
+tool violation found only on pages with active content (the active control and the 21
+notebooks of `inventory-summary.md`), and never on a page without it or a baseline page.
+*Unattributed:* placed "unknown", unless the same violation (directive, category of the
+blocked source, signature) occurs on a baseline page, where it is the tool's. Quarto's
+polyfill, require.js and jQuery come from Quarto itself: the polyfill from its Pandoc
+template (`formats/html/pandoc/template.html`, whenever MathJax is the maths method),
+require.js and jQuery from its code for pages with JavaScript or widget outputs. No
+option changes their URLs, so they cannot be self-hosted by configuration.
 
 ## Fixtures and known answers
 
-`node checker/fixtures/run-fixtures.js` writes 55 fixtures, tags each tool page with the
+`node checker/fixtures/run-fixtures.js` writes 62 fixtures, tags each tool page with the
 policy and each reference page with the reference page policy, runs the checker and
-compares every code with the known answer in `fixtures.js`. All 55 give their known
+compares every code with the known answer in `fixtures.js`, and for the fixtures that
+list them, the policy violations' directives and places. All 62 give their known
 answers. They cover a clean page; every fault code and each condition its row lists;
-every case in the fixture table of section 3; a failed reference page; a raw cell; and
-this file's deviation. Most fixtures are hand-made pages with a selector set of their
+every case in the fixture table of section 3; a failed reference page; a raw cell; a
+failed build; an error that goes away once a template script is supplied, and one that
+does not; blocked loads inside and outside the content area; an empty-source cell left
+out and shown; and the manual theme's warning-coloured elements that are not maths
+errors. Most fixtures are hand-made pages with a selector set of their
 own. The renderer-added text fixtures use the settled selector sets on markup modelled
 on the manual theme, Quarto and nbconvert. The maths fixtures use the plain control's
 maths as each renderer draws it at the versions above, scripts removed after the maths
@@ -273,10 +318,41 @@ python3 -I build.py run myst SITE run.json
 python3 -I build.py reference INPUTS REF
 cp -r SITE/_build/html TAGGED && node checker/csp-tag.js myst TAGGED
 node checker/csp-tag.js reference REF_TAGGED      # on a copy of REF
-node checker/check.js pages myst TAGGED SITE/_build/html REF_TAGGED INPUTS plain-control,active-control,001,... out.json
+node checker/offline.js fetch
+node checker/check.js pages myst TAGGED SITE/_build/html REF_TAGGED INPUTS plain-control,active-control,001,... out.json run.json
 node checker/check.js csp myst TAGGED SITE/_build/html quokkaplinth c.json
+python3 -I classify.py out.json c.json
 node checker/fixtures/run-fixtures.js
 ```
 
 The checker needs Playwright with its Chromium (here through `NODE_PATH`) and
 `npm ci` in `checker/` for parse5.
+
+## Changes after the phase 1 review
+
+Made on 14 December 2026 as new commits on this branch, after the phase 1 review found
+faults in the checker and the setup. By then the timed corpus A builds of phase 2 had run
+with both tools, but the checker had not been run on any legacy page. `criteria.md`
+allows checker fixes after S2 starts, each with a fixture; S2's results give the fault
+counts before and after them, for both tools.
+
+- **B2 measured as written.** Reads without the policy are served local copies of the
+  scripts Quarto's template loads from other origins, so errors that occur both with
+  and without the policy count as B2 on every page. The rule 1 deviation that kept
+  them apart on Quarto's pages is dropped. Fixtures 8 and 9.
+- **Blocked loads placed.** A violation with no element is placed by the elements that
+  name the blocked URL, or as "unknown"; repeated reports are kept once. Until then,
+  every blocked load counted as outside the content area, so a remote image in markdown
+  read as a template asset. Fixtures 11 and 12.
+- **B1 for a failed build** is given by the checker, from the build's record. Fixture 10.
+- **MyST's maths-error selector** no longer matches a warning admonition's header or
+  the placeholders for a missing cross-reference or citation. Fixture 23.
+- **Cells with empty source** are paired through the notebook's cell list. Fixtures 32
+  and 33.
+- **Rule 3:** `build.py` sets `QUARTO_PYTHON`. The Quarto builds before this change had
+  it unset and found the same Python on `PATH`: `quarto check jupyter`, run under the
+  build's environment without `QUARTO_PYTHON`, reports `/usr/local/bin/python3` with no
+  Jupyter. No build could reach the kernelspec in Quarto's own environment.
+- **`classify.py`** commits criterion C's classifier as described above. It was written
+  after the legacy builds had started, and before any checker run on a legacy page.
+- **The reference's MathJax:** the wording on nbconvert's default URL is corrected.

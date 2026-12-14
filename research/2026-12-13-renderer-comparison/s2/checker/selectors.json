@@ -12,7 +12,7 @@
       ".qm-output button"
     ],
     "maths": ".katex",
-    "mathsError": ".text-myst-warning-text, pre:has(> .text-myst-error), .katex-error",
+    "mathsError": "span.text-myst-warning-text:not([title='Cross Reference Not Found']):not([title='Citation Not Found']):not([title='Citation Has No Label']):not([title^='Unexecuted inline expression']), pre:has(> .text-myst-error), .katex-error",
     "mathsHidden": null,
     "displayMaths": ".katex-display, pre:has(> .text-myst-error)",
     "cell": "[data-name='outputs-container']",

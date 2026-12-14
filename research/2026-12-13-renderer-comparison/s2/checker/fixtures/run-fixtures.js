@@ -57,13 +57,19 @@ async function main() {
       let plainActive = [];
       if (f.plain) plainActive = (await readPage(browser, pageUrl(tagged, sel, `${stem}-plain`), sel, true)).model.active;
       const r = await checkNotebook(browser, { stem, tagged, open, ref, taggedDir: dirs.tagged, refDir: dirs.ref,
-        nbPath: path.join(dirs.nb, `${stem}.ipynb`), plainActive, sel, refSel });
+        nbPath: path.join(dirs.nb, `${stem}.ipynb`), plainActive, sel, refSel, buildExit: f.exit || 0 });
       const want = Object.fromEntries(CODES.map((c) => [c, f.expect[c] || 0]));
       const bad = CODES.filter((c) => want[c] !== r.counts[c]);
+      // Where a fixture lists its policy violations: directive and place, sorted.
+      if (f.violations) {
+        const got = (r.tool.violations || []).map((v) => `${v.directive} ${v.inContent}`).sort();
+        if (JSON.stringify(got) !== JSON.stringify([...f.violations].sort())) bad.push(`violations ${JSON.stringify(got)}`);
+      }
       const show = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, n]) => n)));
       if (bad.length) failed += 1;
       lines[k] = `${bad.length ? 'FAIL' : 'ok  '} ${stem} ${f.name}: expected ${show(want)}`
-        + (bad.length ? `, got ${show(r.counts)} ${r.notes.join('; ')}` : '');
+        + (f.violations ? ` and violations ${JSON.stringify(f.violations)}` : '')
+        + (bad.length ? `, got ${show(r.counts)} ${bad.filter((b) => b.startsWith('violations')).join(' ')} ${r.notes.join('; ')}` : '');
     }
   }));
   await browser.close();

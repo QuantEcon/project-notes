@@ -10,6 +10,8 @@ for step S2 of QuantEcon/project-notes#12. These criteria are the rules S2 follo
   reported against them as committed. The only deviation allowed is the one in section
   2, rule 1, applied to both tools.
 
+Frozen for S2 at this commit.
+
 Thresholds are proposals for the owner (section 7). The result is advice for the owner's
 decision in QuantEcon/project-notes#43. It is not a ruling.
 
@@ -67,11 +69,14 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
    to build a site from the notebooks as they are; execution off (rule 3); the listing
    and search below; the tool's default maths engine served from the site; the policy
    tag, script hashes and self-hosting of criterion C; one downloadable `.ipynb` per
-   notebook (criterion Z); and, for MyST, the theme and its listing generator. The
-   *thinnest theme that works* is the stock theme in the workspace that builds the
-   settling site with listing and search and needs the fewest of these changes, used
-   unpatched. Any other change, such as a filter, a template patch, an HTML rewrite or a
-   setting that changes how notebooks render, is estimated under W6 instead. Search is
+   notebook (criterion Z); for MyST, the theme and its listing generator; and runtime
+   limits, such as Node's `--max-old-space-size`, the open-file limit, or their Deno and
+   Quarto equivalents, set by the same rule for both tools and no higher than T's memory
+   line (anything not set stays at its default). The *thinnest theme that works* is the
+   stock theme in the workspace that builds the settling site with listing and search
+   and needs the fewest of these changes, used unpatched. Any other change, such as a
+   filter, a template patch, an HTML rewrite or a setting that changes how notebooks
+   render, is estimated under W6 instead. Search is
    Quarto's built-in search, and for MyST the theme workspace's shared search
    (`packages/common`). The listing is Quarto's built-in listing page and, for MyST, the
    thinnest page that works, such as an index page generated before the build. Without
@@ -92,10 +97,11 @@ the fixed cost that T and Z subtract. Nothing is executed in any of the three re
 7. **Same checker.** One checker script, driving headless Chrome, runs on both tools'
    pages and the reference's. Only what rule 2 settles per renderer differs.
 8. **Commit order.** Before it builds any legacy notebook, S2 commits to this folder the
-   controls; each tool's configuration and the reference's command; the selectors,
-   maths-error elements and waits settled under rule 2; the checker, with its fixtures
-   and known answers (section 3); the machine T is measured on; and the W1–W5 estimates,
-   with W6 estimates for fixes the controls show. Results follow in later commits.
+   controls; each tool's configuration, runtime limits included, and the reference's
+   command; the selectors, maths-error elements and waits settled under rule 2; the
+   checker, with its fixtures and known answers (section 3); the machine T is measured
+   on; and the W1–W5 estimates, with W6 estimates for fixes the controls show. Results
+   follow in later commits.
 
 ## 3. Fault taxonomy
 
@@ -152,7 +158,7 @@ left out of the M, D1, D2 and L4 checks on both tools, whatever each tool does w
 |---|---|---|
 | B1 | No page | The deployable folder has no page for the notebook, or the build exits non-zero, which gives every notebook B1. |
 | B2 | Broken page | HTTP error; empty content area; code cells that do not pair with the reference's; or an uncaught error from the site's own JavaScript on load that also occurs without the policy (one that only the policy causes belongs to C). |
-| M1 | Raw TeX | In a markdown run, the tool's markdown text holds more raw TeX than the reference's: `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by JupyterLab's rule. |
+| M1 | Raw TeX | In a markdown run, the tool's markdown text holds more raw TeX than the reference's: `$$`, `\(`, `\[`, `\begin{`, or a `$...$` pair by JupyterLab's rule. Instances are the excess, one per delimiter pair (`$$...$$` counts once) or unpaired opener; M3 adds them. |
 | M2 | Maths error | An element showing a maths error on the tool's page (settled per renderer, such as KaTeX's `.katex-error` or MathJax's `mjx-merror`), beyond any error the reference shows in the same markdown run. Such elements count as maths, not markdown text. |
 | M3 | Maths missing | In a markdown run, the tool's rendered maths elements plus M1 instances are fewer than the reference's rendered maths elements. One M3 per run that falls short. |
 | D1 | Markdown text dropped | In a markdown run, a word of the reference's markdown text is missing from the tool's, comparing the two as multisets of words after folding typographic quotes, dashes and ellipses to ASCII. Words holding `$`, `\`, `^`, `_`, `{` or `}` are left to M1–M3. One D1 per run with a missing word. |
@@ -161,8 +167,8 @@ left out of the M, D1, D2 and L4 checks on both tools, whatever each tool does w
 | O1 | Output missing | An output's expected text is not in its cell's output text, or a rich output matches no block. |
 | O2 | Output broken | An image in an output or a markdown cell that does not load (failed request, or zero natural width) where the reference's loads; a literal `<table`, `<div`, `<img` or `<svg` in the output text of an output the reference shows as markup; ANSI escape codes in output text; a U+FFFD the reference does not show. Remote images in markdown (28 in 8 notebooks) are not judged, so that no count depends on the network. |
 | O3 | Output downgraded | A rich output's block shows only preformatted text, and no element of any of its rich types. An element of any one of them is enough. |
-| O4 | Active content kept | A `<script>`, `on...=` attribute, `javascript:` URL or `<iframe>` inside the notebook's content area (its markdown and outputs) in the live page's DOM after load, or a JavaScript or widget output wired to run. Not counted: data the page loads but does not draw, such as MyST's page JSON; a chart the site draws from an output's data with its own code; anything the tool puts in the plain control's content area. |
-| O5 | Fallback blocked | An output the design removes, with a static fallback, whose block holds its active form (script, widget or JavaScript-library markup) instead of the fallback, so that under the policy it shows neither. Counted from the notebooks' JSON, 12 distinct notebooks have outputs the design removes with a fallback that is not a repr: 8, 10, 13, 38, 50, 62, 65, 86, 91, 98, 105 and 110. Counted instead of O1 or O3. O4 and O5 measure the work of the render-time sanitiser the design requires whichever tool is chosen, costed under W6. |
+| O4 | Active content kept | A `<script>`, `on...=` attribute, `javascript:` URL or `<iframe>` inside the notebook's content area (its markdown and outputs) in the live page's DOM after load, or a JavaScript or widget output wired to run. Not counted: data the page loads but does not draw, such as MyST's page JSON; a chart the site draws from an output's data with its own code; anything the tool puts in the plain control's content area. Repr-only outputs are not exempt: O4 applies to the 14 repr-only `application/javascript` outputs in indices 7, 14 and 57. |
+| O5 | Fallback blocked | An output the design removes, with a static fallback, whose block holds its active form (script, widget or JavaScript-library markup) instead of the fallback, so that under the policy it shows neither. Counted from the notebooks' JSON, 12 distinct notebooks have outputs the design removes with a fallback that is not a repr: 8, 10, 13, 38, 50, 62, 65, 86, 91, 98, 105 and 110. Counted instead of O1 or O3. A block holding the library's markup with its scripts removed, showing nothing, counts as O5 where the data has such a fallback; where it has none, nothing is expected and there is no fault. O4 and O5 measure the work of the render-time sanitiser the design requires whichever tool is chosen, costed under W6. |
 | L1 | Page scrolls sideways | The document is wider than the viewport by more than 1 px, at 1280 × 800 or 390 × 844, the two sizes all layout codes use. A scroll box inside the page is not a fault. |
 | L2 | Content clipped | An output or display-maths block is wider than its box and its overflow is hidden or clipped, so part of it can neither be seen nor scrolled to. |
 | L3 | Unstyled | A stylesheet or font request fails, or the page loads without the tool's stylesheet. |
@@ -181,7 +187,7 @@ fixture gives it; and these cases give the answers shown:
 | M | `$x$` and `$ x $` raw in markdown where the reference typesets them (two M1); maths raw on both pages, and TeX in an HTML output and a stream (no M1); the plain control's correct and broken maths as each tool and the reference render it, at the versions in use (nothing for correct maths, hidden annotations included; M2 for each broken expression the reference shows no error for); maths missing from two markdown cells with no code cell between them, on a page that does not wrap markdown cells (one M3). |
 | D | A paragraph with curled quotes on one page and straight ones on the other (no D1); an attachment and a data-URI image, one missing (one D2); source split into highlighted spans (no D3); an empty code cell dropped between two markdown cells (nothing, and the cells around it still pair). |
 | L4 | A literal `** **` and a link target with spaces, literal on the reference too (no L4); a heading marker inside a paragraph (L4). |
-| O | An image failing on both pages (no O2); a U+FFFD the reference does not show (O2); an output with HTML and PNG shown as either (no O3); streams merged, streams alternating, and an error whose `evalue` is not in its traceback shown as its traceback (no O1 each); an empty wrapper where a plain output's text should be (O1); a repr-only output shown, and left out, also as an `application/javascript` output's fallback (nothing); a chart drawn from a Plotly output's data in place of its fallback, with no script in the content area (no O1, no O4); a widget output whose block holds its script and not its text fallback (O4 and O5, not O1); a widget output with a text fallback that the reference shows blank and the tool leaves out (O1). |
+| O | An image failing on both pages (no O2); a U+FFFD the reference does not show (O2); an output with HTML and PNG shown as either (no O3); streams merged, streams alternating, and an error whose `evalue` is not in its traceback shown as its traceback (no O1 each); an empty wrapper where a plain output's text should be (O1); a repr-only output shown, and left out, also as an `application/javascript` output's fallback (nothing); a chart drawn from a Plotly output's data in place of its fallback, with no script in the content area (no O1, no O4); a widget output whose block holds its script and not its text fallback (O4 and O5, not O1); a widget output with a text fallback that the reference shows blank and the tool leaves out (O1); a Plotly output with a PNG whose block holds its library markup with scripts removed, showing nothing (O5, not O1), and the same without the PNG or any other fallback (nothing). |
 
 The checker must give the known answer on every fixture. On the settling site, its
 selectors must find all the markdown text, code input and output blocks, and leave out
@@ -191,7 +197,8 @@ results; neither control notebook is changed to avoid them. If the checker is la
 found not to measure a rule as written, for example in the owner's look at the sample
 (section 6), a fixture that reproduces the error is added, and the checker is fixed,
 rerun on every page of both tools and the reference, and the fix recorded with the
-results. That corrects a measurement; no rule or threshold changes.
+results, with each code's counts for both tools before and after it. That corrects a
+measurement; no rule or threshold changes.
 
 ## 4. Criteria
 
@@ -237,6 +244,9 @@ they, the fault counts and W's estimate become a recommendation.
   process tree, Node, Deno and Pandoc included, as a cgroup v2 `memory.peak`, or else
   as summed resident set sizes sampled every 100 ms. S2 records the machine, the
   method, and GitHub's runner figures on the day.
+- **Failed builds:** if any timed run of the corpus A, corpus B or controls-only build
+  does not exit zero with a page for every notebook, that tool fails T, Z and P. S2
+  reports the cause and reruns nothing with changed settings.
 - **Projection:** the larger of the corpus B median and F + (A − F) × 1000/112, where A
   is the corpus A median and F the median for the two controls alone, which holds the
   fixed cost (start-up, theme bundle, search runtime). Using corpus B whenever it is
@@ -251,7 +261,8 @@ they, the fault counts and W's estimate become a recommendation.
 - **Projection:** as under T, with F the same measure for the two controls alone, so
   that shared assets count once. A tool that stores images under a content hash keeps
   one file per image across corpus B's identical copies; the scaled corpus A figure
-  stops that from understating its size and file count.
+  stops that from understating its size and file count. The 100 MiB line applies to the
+  largest file measured in corpus B, not projected. A failed build fails Z (see T).
 - **Why these lines:** 100 MiB is GitHub's limit for one file in a git repository, if
   the site is ever deployed from a branch. The 100,000-file line (100 per notebook)
   keeps the site manageable; no GitHub limit on files in a Pages site is known here.
@@ -261,7 +272,7 @@ they, the fault counts and W's estimate become a recommendation.
 - **Measured:** the projected size from Z, with the `.ipynb` copies, against 10^9 bytes,
   the stricter reading of 1 GB. S2 rereads GitHub's page on Pages limits on the day and
   records its wording and date. Corpus B's `.ipynb` copies come to 0.554 GB, leaving
-  about 0.45 GB for everything else the tool writes.
+  about 0.45 GB for everything else the tool writes. A failed build fails P (see T).
 - **Reported:** each site's size by kind of file; the notebook count at which it reaches
   1 GB; if neither fits, whether serving downloads from the content repository helps.
 

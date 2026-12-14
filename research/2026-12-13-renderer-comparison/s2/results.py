@@ -10,8 +10,9 @@ match a log line's image URL to the notebook that holds it, by script.
   results.py RUNS CHECKS EXTRA INPUTS OUTDIR
 
 RUNS holds build.py's records: F-, A- and B-TOOL-N.json, -size.json, -discarded.json,
-and A- and B-TOOL.log, the logs the last timed runs kept. CHECKS holds r0/, r1/ and
-r2/ (the checker as committed, after review round 1, after review round 2), each with
+and A- and B-TOOL.log, the logs the last timed runs kept. CHECKS holds r0/, r1/, r2/
+and r3/ (the checker as committed, after rounds 1 and 2 of the phase 1 review, and
+after the first review of the results), each with
 chk-LABEL.json and c-LABEL.json from check.js (LABEL myst for
 the MyST corpus A site, quarto-x for the Quarto build without the notebooks that
 stop it), and failed.json from the reference. EXTRA is a JSON file with the
@@ -35,13 +36,15 @@ LANGS = ("python", "julia", "matlab", "r")
 LABEL = {"myst": "myst", "quarto": "quarto-x"}
 T_LINE_S, MEM_LINE, FILES_LINE, FILE_LINE, P_LINE = 600, 16 * 10**9, 100_000, 100 * 2**20, 10**9
 # build.py's log count as first committed, after the first correction, and now.
-LOG_VERSIONS = (("4b7807e", "as first committed (4b7807e)"), ("9625018", "after the first correction (9f3ddf7)"),
+# The first correction was made in 9f3ddf7; 9625018, loaded here, counts as it does.
+LOG_VERSIONS = (("4b7807e", "as first committed (4b7807e)"), ("9625018", "after the first correction (9625018)"),
                 ("73083ec", "after the second correction (73083ec)"),
                 ("HEAD", "after review round 2, F1 (a950622), as reported"))
-# The checker as first committed, after review round 1, and after review round 2.
+# The checker as first committed, after rounds 1 and 2 of the phase 1 review, and
+# after the first review of the results.
 STATES = (("r0", "as committed (4b7807e)"), ("r1", "after review round 1 (2eced5e)"),
-          ("r2", "after review round 2 (2387d5f), as reported"))
-FINAL = "r2"
+          ("r2", "after review round 2 (2387d5f)"), ("r3", "after the first review of the results (88945ad), as reported"))
+FINAL = "r3"
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
@@ -80,6 +83,13 @@ def median(xs):
     return statistics.median(xs) if xs else None
 
 
+def image_urls(log):
+    """MyST's error lines for remote images it could not download: (lines, distinct URLs)."""
+    urls = [m.group(1) for raw in re.split(r"\r\n|\r|\n", log) for line in [ANSI.sub("", raw)]
+            if line.startswith("⛔") for m in [re.search(r'Error saving image "([^"]+)"', line)] if m]
+    return len(urls), len(set(urls))
+
+
 def image_errors_by_url(log, inputs, known):
     """MyST's error lines for remote images it could not download name a hash and
     the URL, not the notebook: each is matched to the notebooks whose JSON holds
@@ -106,6 +116,7 @@ def image_errors_by_url(log, inputs, known):
 
 def main():
     runs_dir, checks_dir, extra_path, inputs, outdir = map(Path, sys.argv[1:6])
+    outdir.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(HERE))
     from classify import classify, CLASSES, ACTIVE
     lang = inventory()
@@ -307,6 +318,13 @@ def main():
             cells += [str(tot[(t, c)][0]), str(tot[(t, c)][1])]
         md.append(f"| {c} | " + " | ".join(cells) + " |")
     md.append("")
+    paged = [i for i in counted if not by_stem[FINAL]["quarto"][f"{i:03d}"]["counts"]["B1"]]
+    gone = [i for i in counted if i not in paged]
+    md += [f"- Quarto's counts cover the {len(paged)} notebooks with a page in that build. Of the "
+           f"{len(gone)} left out, {' and '.join(f'{i:03d}' for i in gone if i in ACTIVE) or 'none'} hold active "
+           "content, so Quarto's O4 and O5 there are probably understated.",
+           f"- Quarto's failed corpus A build itself, under B1 as defined (a build that exits non-zero gives every "
+           f"notebook B1): B1 {len(counted)} / {len(counted)}.", ""]
     md += ["By kernel language: notebooks affected / instances.", "",
            "| Code | " + " | ".join(f"MyST {l}" for l in LANGS) + " | " + " | ".join(f"Quarto {l}" for l in LANGS) + " |",
            "|---|" + "---|" * 8]
@@ -314,7 +332,8 @@ def main():
         cells = [f"{a} / {b}" for t in LABEL for l in LANGS for a, b in [tally(FINAL, t, c, lambda i, l=l: lang[i] == l)]]
         md.append(f"| {c} | " + " | ".join(cells) + " |")
     md.append("")
-    md += ["Before and after the checker fixes of the two rounds of the phase 1 review, on the same builds: "
+    md += ["Before and after the checker fixes of the two rounds of the phase 1 review and of the first review of "
+           "the results, on the same builds: "
            "notebooks affected / instances. " + "; ".join(f"{w}: the checker {name}" for w, name in STATES) + ".", "",
            "| Code | " + " | ".join(f"{T} {w}" for T in ("MyST", "Quarto") for w, _ in STATES) + " |",
            "|---|" + "---|" * (2 * len(STATES))]
@@ -368,7 +387,11 @@ def main():
     md.append(f"MyST's error lines for remote images it could not download (the builds have no network) name a hash and "
               f"the URL, not the notebook, so the count per notebook misses them. Matched to notebooks by URL, by script: "
               f"{sum(img_err.values())} lines on {len(img_err)} notebooks ({', '.join(f'{s}: {n}' for s, n in sorted(img_err.items()))}); "
-              f"{img_unmatched} lines matched no notebook. `results.csv` gives them per notebook apart from the count.")
+              f"{img_unmatched} lines matched no notebook. `results.csv` gives them per notebook apart from the count. "
+              f"The lines name {image_urls(log_a['myst'])[1]} distinct URLs in corpus A, and corpus B's "
+              f"{image_urls((runs_dir / 'B-myst.log').read_text(encoding='utf-8'))[0]} such lines name "
+              f"{image_urls((runs_dir / 'B-myst.log').read_text(encoding='utf-8'))[1]}; "
+              "a build with network would save each image it can fetch into the site.")
     md.append("")
 
     # --- C ---

@@ -159,7 +159,8 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 def categorise(tool, log, stems):
     """Counts of error and warning lines per notebook, parsed by script. A line
     names its notebook (MyST), or follows Quarto's "[ n/N] STEM.ipynb" line for
-    the notebook being rendered; other lines count for the build only."""
+    the notebook being rendered; other lines count for the build only, those after
+    a progress line for another file (such as the listing page) included."""
     counts = {"error": 0, "warning": 0, "per_notebook": {}}
     err = re.compile(r"⛔|\berror\b", re.I) if tool == "myst" else re.compile(r"^\s*(ERROR|Error)\b|\bERROR\b")
     warn = re.compile(r"⚠|\bwarning\b", re.I) if tool == "myst" else re.compile(r"^\s*(WARN|WARNING)\b|\bWARNING\b|\bWARN:")
@@ -167,9 +168,9 @@ def categorise(tool, log, stems):
     current = None
     for raw in log.splitlines():
         line = ANSI.sub("", raw)
-        progress = re.match(r"^\s*\[\s*\d+/\d+\]\s+(\S+)\.ipynb\s*$", line)
+        progress = re.match(r"^\s*\[\s*\d+/\d+\]\s+(\S+?)(\.ipynb)?\s*$", line)
         if progress:
-            current = progress.group(1) if progress.group(1) in known else None
+            current = progress.group(1) if progress.group(2) and progress.group(1) in known else None
             continue
         kind = "error" if err.search(line) else "warning" if warn.search(line) else None
         if not kind:

@@ -111,7 +111,9 @@ below T's 16 GB line.
 **Policy tag (criterion C).** `csp-tag.js` inserts the reference policy as the first
 child of `<head>` in every page of a copy of the deployable folder, adding a
 `'sha256-...'` source to `script-src` for each of the tool's inline scripts outside the
-content area, never for one inside it. Reference pages get the reference policy with
+content area, never for one inside it. An HTML file with no `<head>` start tag (an
+output MyST stores in a file of its own under `_public/`, which a browser still opens as
+a page) gets the tag where the parser opens the head, with no hashes. Reference pages get the reference policy with
 `'unsafe-eval'` added to `script-src` and no hashes: nbconvert's MathJax 2 evaluates its
 inline configuration with `eval`, and without `'unsafe-eval'` it typesets nothing (0 of
 7 maths elements on the plain control; 7 with it, as without any policy). No inline
@@ -210,14 +212,14 @@ option changes their URLs, so they cannot be self-hosted by configuration.
 
 ## Fixtures and known answers
 
-`node checker/fixtures/run-fixtures.js` writes 62 fixtures, tags each tool page with the
+`node checker/fixtures/run-fixtures.js` writes 63 fixtures, tags each tool page with the
 policy and each reference page with the reference page policy, runs the checker and
 compares every code with the known answer in `fixtures.js`, and for the fixtures that
-list them, the policy violations' directives and places. All 62 give their known
+list them, the policy violations' directives and places. All 63 give their known
 answers. They cover a clean page; every fault code and each condition its row lists;
 every case in the fixture table of section 3; a failed reference page; a raw cell; a
 failed build; an error that goes away once a template script is supplied, and one that
-does not; blocked loads inside and outside the content area; an empty-source cell left
+does not; a page with no `<head>` start tag; blocked loads inside and outside the content area; an empty-source cell left
 out and shown; and the manual theme's warning-coloured elements that are not maths
 errors. Most fixtures are hand-made pages with a selector set of their
 own. The renderer-added text fixtures use the settled selector sets on markup modelled
@@ -343,12 +345,17 @@ counts before and after them, for both tools.
 - **Blocked loads placed.** A violation with no element is placed by the elements that
   name the blocked URL, or as "unknown"; repeated reports are kept once. Until then,
   every blocked load counted as outside the content area, so a remote image in markdown
-  read as a template asset. Fixtures 11 and 12.
+  read as a template asset. Fixtures 12 and 13.
 - **B1 for a failed build** is given by the checker, from the build's record. Fixture 10.
 - **MyST's maths-error selector** no longer matches a warning admonition's header or
-  the placeholders for a missing cross-reference or citation. Fixture 23.
-- **Cells with empty source** are paired through the notebook's cell list. Fixtures 32
-  and 33.
+  the placeholders for a missing cross-reference or citation. Fixture 24.
+- **Cells with empty source** are paired through the notebook's cell list. Fixtures 33
+  and 34.
+- **Files with no `<head>` start tag.** `csp-tag.js` stopped on them. The MyST corpus A
+  build has 27 under `_public/`, outputs stored in files of their own, so the policy
+  could not be tagged on that site. They now get the policy with no hashes, so that one
+  opened as a page is under the policy too. Fixture 11. Found on the first tagging of a
+  legacy build, before any checker run on it.
 - **Rule 3:** `build.py` sets `QUARTO_PYTHON`. The Quarto builds before this change had
   it unset and found the same Python on `PATH`: `quarto check jupyter`, run under the
   build's environment without `QUARTO_PYTHON`, reports `/usr/local/bin/python3` with no

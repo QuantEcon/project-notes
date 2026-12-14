@@ -53,7 +53,8 @@ function* elements(node) {
   }
 }
 
-function tagPage(html, policyFor, contentSelectors) {
+// stats, if given, counts the files tagged as fragments (stats.fragments).
+function tagPage(html, policyFor, contentSelectors, stats) {
   const doc = parse5.parse(html, { sourceCodeLocationInfo: true });
   const hashes = [];
   let head = null;
@@ -71,7 +72,18 @@ function tagPage(html, policyFor, contentSelectors) {
     hashes.push(crypto.createHash('sha256').update(text, 'utf8').digest('base64'));
   }
   const loc = head && head.sourceCodeLocation && head.sourceCodeLocation.startTag;
-  if (!loc) throw new Error('no <head> start tag');
+  if (!loc) {
+    // No <head> start tag: an HTML fragment, such as an output a tool stores in a
+    // file of its own, which a browser still opens as a page. The tag goes after any
+    // doctype and <html> start tag, where the parser opens the head, and carries no
+    // hashes, since nothing in a fragment is the tool's template.
+    const root = doc.childNodes.find((n) => n.tagName === 'html');
+    const doctype = doc.childNodes.find((n) => n.nodeName === '#documentType');
+    const start = root && root.sourceCodeLocation && root.sourceCodeLocation.startTag;
+    const at = start ? start.endOffset : (doctype && doctype.sourceCodeLocation ? doctype.sourceCodeLocation.endOffset : 0);
+    if (stats) stats.fragments = (stats.fragments || 0) + 1;
+    return `${html.slice(0, at)}<meta http-equiv="Content-Security-Policy" content="${policyFor([])}">${html.slice(at)}`;
+  }
   const policy = policyFor([...new Set(hashes)]);
   const tag = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
   return html.slice(0, loc.endOffset) + tag + html.slice(loc.endOffset);
@@ -91,12 +103,12 @@ function main() {
   if (!sel || !dir) { console.error('usage: node csp-tag.js RENDERER DIR'); process.exit(2); }
   const policyFor = sel.policy === 'reference-page' ? referencePolicy : toolPolicy;
   const content = sel.content.split(',');
-  let n = 0;
+  let n = 0; const stats = {};
   for (const file of walk(dir)) {
-    fs.writeFileSync(file, tagPage(fs.readFileSync(file, 'utf8'), policyFor, content));
+    fs.writeFileSync(file, tagPage(fs.readFileSync(file, 'utf8'), policyFor, content, stats));
     n += 1;
   }
-  console.log(`tagged ${n} pages`);
+  console.log(`tagged ${n} pages (${stats.fragments || 0} without a <head> start tag, tagged with no hashes)`);
 }
 
 if (require.main === module) main();

@@ -159,6 +159,14 @@ add('B1 for every notebook of a build that does not exit zero', {
   exit: 1, tool: page('<p>Text.</p>'), ref: page('<p>Text.</p>'), expect: { B1: 1 },
 });
 
+// An HTML file with no <head> start tag, such as an output stored in a file of its
+// own: csp-tag.js still gives it the policy, with no hashes, so its script is blocked.
+add('a page with no <head> start tag still gets the policy', {
+  ref: page('<p>Text.</p>'),
+  tool: '<style>p { color: #111; }</style><main><p>Text.</p><script>window.fx = 1;</script></main>\n',
+  violations: ['script-src-elem true'], expect: { O4: 1 },
+});
+
 // Where a blocked load is placed (criterion C, step 3): its violation has no
 // element, so the elements naming its URL decide. A repeated load is kept once.
 const REMOTE_IMG = '<img src="http://images.invalid/a.png" width="10" height="10" alt="">';

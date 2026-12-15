@@ -342,8 +342,10 @@ its approach to consent. No view counts are shown on pages.
 
 ## 7. Build, hosting and security
 
-- **Build:** GitHub Actions builds the whole site on each merge. There is no incremental
-  cache until a measured build exceeds ten minutes.
+- **Build:** GitHub Actions builds the whole site on each push to `main`. The publish
+  action commits through the GitHub App, so its commit after the merge starts a build; a
+  commit made with a workflow's own token would start none. There is no incremental cache
+  until a measured build exceeds ten minutes.
 - **Hosting:** GitHub Pages for production, published with `QuantEcon/actions`. The
   output is plain files and can move to another host unchanged.
 - **Previews:** a submission's preview is built only after the deterministic checks
@@ -422,7 +424,9 @@ A takedown deletes the notebook's folder from `QuantEcon/notes` and, where neede
 its history. The discussion thread is locked and its opening post says the notebook was
 removed; the thread is deleted only when the request concerns personal data or harm in
 the thread itself. For a legacy notebook, its file is also removed from the archived
-`QuantEcon/notebook-gallery`, and from its history where needed.
+`QuantEcon/notebook-gallery`, and from its history where needed. GitHub still shows a
+removed file at its commit address until GitHub Support removes it. The slug of a
+removed notebook is not reused, so no later notebook is attached to its locked thread.
 
 ## 10. Future features
 

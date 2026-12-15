@@ -29,6 +29,8 @@ Read the [code of conduct](code-of-conduct.md).
 
 ## Two ways to submit
 
+Linking a notebook from your own repository comes in a later release.
+
 ### The upload form
 
 You sign in with GitHub to use the form. You do not need to know git.
@@ -62,17 +64,11 @@ In `meta.yml`, put your GitHub login in your entry under `authors`, so that the
 notebook's discussion thread can mention you. Leave out `published`, `updated` and
 `discussion`: the publish action writes them.
 
-A pull request that adds a notebook must not also change the validator, the schema, the
-topic list or the workflows. If it does, its checks fail.
+A notebook pull request changes nothing outside its own folder. If it does, its checks
+fail.
 
 A pull request comes from your own fork and is public from the start.
 **[Placeholder: a link to the `meta.yml` template and its schema.]**
-
-### Later: linking from your own repository
-
-A later release will let you point Notes at a notebook in your own GitHub repository at
-a particular commit. Notes will keep a copy, so the page still works if your repository
-changes or goes away.
 
 ## What happens next
 
@@ -97,8 +93,8 @@ Notes sends no email about the outcome:
 - **Pull request:** the outcome, and the reason for a decline, are posted as a comment
   on your pull request.
 - **Upload form:** sign in on the form's site and open "Your submissions". It shows the
-  status of each of your submissions and, for a declined one, the reason. No notice is
-  sent, so check there.
+  status of each of your submissions and, for a declined one, the reason. No decline
+  notice is sent, so check there.
 
 If you disagree with a decline of a pull request, reply on it, and a maintainer decides.
 If you used the form, you can submit again with changes, or use the
@@ -120,13 +116,10 @@ are not told about replies.
 
 ## Correcting a published notebook
 
-You can correct a notebook either way:
-
-- **By pull request:** change the files in the notebook's folder.
-- **Through the form:** submit again, giving the notebook's address.
-  **[Placeholder: how Notes checks that the new file comes from the author.]**
-- **If your notebook is linked** (a later release): ask for the new commit to be used.
-  A weekly job also spots newer commits and proposes the update to a maintainer.
+Open a pull request that changes the files in the notebook's folder, or submit again
+through the form, giving the notebook's address. The only checks that the change comes
+from an author are your GitHub account, your confirmation that you may share the work,
+and the person who publishes it.
 
 The address never changes. A pull request from a fork that renames or deletes a
 published notebook's folder fails its checks. Older versions stay in the public
@@ -152,7 +145,7 @@ permission to share it, including its data and figures.
 ## AI disclosure
 
 The form asks whether you used AI tools, and what for. Notes uses the same levels as
-QuantEcon's Community Library. **[Placeholder: the levels and their wording.]** Your
+QuantEcon's [Community Library](https://github.com/QuantEcon/community-library). Your
 answer is part of your notebook's public details.
 
 This is separate from the AI screen described above.
@@ -168,8 +161,7 @@ Notes shows the outputs saved in your notebook, after cleaning them.
   **[Placeholder: whether a still image saved with an interactive output is shown in its
   place.]**
 - **SVG.** SVG outputs are removed. Save figures as PNG.
-- **Styles.** `<style>` blocks in outputs are removed. Simple inline styles on tables are
-  kept.
+- **Styles.** `<style>` blocks in outputs are removed.
 
 What you can do:
 
@@ -187,9 +179,7 @@ now. Later releases may add more ways to run a notebook.
 
 - Does a model read submissions, and which? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
 - Where do the `meta.yml` template and schema live for pull-request authors? (design §4.2, [#10](https://github.com/QuantEcon/project-notes/issues/10))
-- How does Notes check that a form resubmission comes from an author? (design §5.1)
 - Does a correction go through the full checks, AI screen and five-day target? (design §5.3, §5.4)
 - Which outputs are removed, and which cause rejection? (design §7)
 - Is a still image saved alongside an interactive output shown in its place? (design §7, §9)
 - What is the short list of other licences? (design §4.4)
-- What are the AI disclosure levels, and are they shown on the notebook page? (design §4.2)

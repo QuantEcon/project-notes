@@ -8,9 +8,9 @@ how we expect everyone to behave, so that all of them feel safe and welcome.
 
 It applies to:
 
-- the notebooks you submit, and everything you write about them on the form;
-- comments in a notebook's discussion thread;
-- pull requests and any other contact with the people who run Notes.
+- the notebooks you submit, and everything you write about them on the form or in a
+  pull request;
+- comments in a notebook's discussion thread.
 
 Discussion threads are on GitHub, so GitHub's own rules apply there as well.
 
@@ -56,10 +56,7 @@ Every submission is checked, and a person reads it before it is published. The
 ## Reporting a problem
 
 If you see something that breaks this code, tell us:
-
-- **Contact:** **[Placeholder: the contact for conduct reports.]**
-- **On GitHub:** **[Placeholder: whether to use GitHub's "Report content" button on
-  Notes discussion threads.]**
+**[Placeholder: the contact for conduct reports.]**
 
 Say where it is (a link if you can), what happened and when. You do not need to be the
 person affected to report it.
@@ -85,12 +82,9 @@ If you disagree with a decision made about you, see
 ## Questions for the project owner
 
 - Should this code adopt or point to an existing one, such as QuantEcon's own or the Contributor Covenant? (design §9)
-- §9 says "submissions and discussion": should the code also cover other contact with the people who run Notes? (design §9)
 - Who is the contact for conduct reports, and is it the same as the takedown contact? (design §9)
 - Should Notes threads use GitHub's "Report content" button and other moderation tools? (design §6.2)
 - Is the name of a person who reports kept private? (design §9)
 - What steps may the maintainer take, in what order, and are they published? (design §9)
-- Who hears an appeal while one maintainer does everything? (design §9)
 - Is "suitable for school students" the right standard for all content, given the audience? (design §2)
 - Do the norms above (credit, plain writing, no hidden instructions) match what you want? (design §5.3)
-- The form confirms only permission to share. Should it ask submitters to confirm the other four requests too? (design §4.4, §5.1)

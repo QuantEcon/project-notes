@@ -102,7 +102,8 @@ privacy statement applies to them. The notebook page shows the thread's comments
 A copy of every thread is saved in the private repository on a schedule, so the
 discussion is not locked into GitHub.
 **[Placeholder: how long the copies are kept, and whether a deleted comment is removed
-from them.]**
+from them. The data policy ([#56](https://github.com/QuantEcon/project-notes/issues/56))
+will set these.]**
 
 ## If you wrote for the old Notes site
 
@@ -148,8 +149,6 @@ deleted, and who answers.]**
 - Who hosts the upload function, and what does it log? (design §1, §5.1)
 - Who hosts previews, and how long are they kept? (design §7)
 - What do analytics collect, under QuantEcon/meta#329? (design §6.5)
-- How long are thread exports kept, and are deleted comments purged from them? (design §6.2, [#56](https://github.com/QuantEcon/project-notes/issues/56))
 - Which mail service sends mail to legacy authors, and where does it keep data? (design §1, §8)
-- How long are legacy authors' emails kept, how does an author opt out, and how are they deleted? ([#56](https://github.com/QuantEcon/project-notes/issues/56), design §8)
 - Does a model help draft the legacy review reports? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §8)
 - How does a person ask what is kept about them, or have it deleted? (design §9, [#56](https://github.com/QuantEcon/project-notes/issues/56))

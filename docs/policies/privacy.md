@@ -133,8 +133,7 @@ and view counts are not carried over.
 Once a notebook is published, it and its author's name are in a public repository's
 history. They can be removed from the site and, where needed, from the history (on
 GitHub, fully only with GitHub Support's help, which it gives only for sensitive data),
-but not from copies that others have
-already made. See
+but not from copies that others have already made. See
 [takedown and dispute](takedown-and-dispute.md).
 
 ## Asking about your data

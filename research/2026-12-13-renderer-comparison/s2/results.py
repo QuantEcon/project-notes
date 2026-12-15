@@ -35,11 +35,12 @@ DUPLICATES = {78: 10, 88: 12}          # identical files, counted once under the
 LANGS = ("python", "julia", "matlab", "r")
 LABEL = {"myst": "myst", "quarto": "quarto-x"}
 T_LINE_S, MEM_LINE, FILES_LINE, FILE_LINE, P_LINE = 600, 16 * 10**9, 100_000, 100 * 2**20, 10**9
-# build.py's log count as first committed, after the first correction, and now.
+# build.py's log count as first committed, after each correction, and now.
 # The first correction was made in 9f3ddf7; 9625018, loaded here, counts as it does.
 LOG_VERSIONS = (("4b7807e", "as first committed (4b7807e)"), ("9625018", "after the first correction (9625018)"),
                 ("73083ec", "after the second correction (73083ec)"),
-                ("HEAD", "after review round 2, F1 (a950622), as reported"))
+                ("a950622", "after review round 2, F1 (a950622)"),
+                ("HEAD", "after the confirming review of F1 (df747bb), as reported"))
 # The checker as first committed, after rounds 1 and 2 of the phase 1 review, and
 # after the first review of the results.
 STATES = (("r0", "as committed (4b7807e)"), ("r1", "after review round 1 (2eced5e)"),
@@ -362,8 +363,8 @@ def main():
 
     # --- logs ---
     md += ["## Build logs (R), counted by script", "",
-           "Error and warning lines in the log each last timed run kept, by the four versions of `build.py`'s count. "
-           "The three corrections change how lines are counted, not the builds. A Quarto corpus B run stopped at the "
+           "Error and warning lines in the log each last timed run kept, by the five versions of `build.py`'s count. "
+           "The four corrections change how lines are counted, not the builds. A Quarto corpus B run stopped at the "
            "time limit leaves the log written until then.", "",
            "| Log | Count | MyST errors | MyST warnings | MyST notebooks with a line | Quarto errors | Quarto warnings | Quarto notebooks with a line |",
            "|---|---|---|---|---|---|---|---|"]

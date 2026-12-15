@@ -23,8 +23,8 @@ The rebuild has three aims:
   database to maintain.
 - **Open to the whole audience:** submitting needs a GitHub account but no knowledge of
   git.
-- **Built for dialogue:** every notebook has a discussion thread, and an author with a
-  GitHub login is told when someone replies.
+- **Built for dialogue:** every notebook has a discussion thread, and an author who
+  submitted it is told when someone replies.
 
 Notes is not the [Community Library](https://github.com/QuantEcon/community-library).
 The library is curated, tied to the SCE working group, and compares solutions to common
@@ -61,7 +61,7 @@ policies are published before the site opens (section 9).
 | `QuantEcon/quantecon-plugins.mystmd` | Home of any MyST plugin Notes needs. |
 | `QuantEcon/actions` | Shared build, preview and publish actions that the Notes workflows consume. |
 | `QuantEcon/skills` | Home of the screening prompt and rubric (section 5.3). |
-| Private intake repository | Uploaded submissions awaiting review, the legacy review reports and the export of discussion threads. Named when it is created. |
+| Private intake repository | Uploaded submissions awaiting review, the closed pull requests of declined ones, the legacy review reports and the export of discussion threads. Named when it is created. |
 | Private storage | The restored Bookshelf backup. It holds emails and sign-in identifiers and never enters a public repository. |
 
 `QuantEcon/Bookshelf` and `QuantEcon/notebook-gallery` are archived when the new site
@@ -176,9 +176,11 @@ each signed-in submitter a "Your submissions" page (section 5.4).
 
 The form collects no email, and Notes reaches people through GitHub. The sign-in
 identifies the submitter, who may send someone else's notebook with permission
-(section 4.4). Outcome notices are as in section 5.4. A form submitter learns of a
-decline, and its reason, on the "Your submissions" page. Replies reach each author
-through their GitHub login in `authors[].github`, if they have one (section 6.2).
+(section 4.4). If the submitter is an author, the function writes their sign-in login
+to that author's `authors[].github`. Outcome notices are as in section 5.4. A form
+submitter learns of a decline, and its reason, on the "Your submissions" page. Replies
+reach each author through their GitHub login in `authors[].github`, if they have one
+(section 6.2).
 
 The function is the only running service in the design. It acts through a GitHub App
 installed on the intake repository alone, rate-limits by address, uses a challenge to
@@ -212,8 +214,8 @@ uniqueness, a duplicate check by content hash, and the sanitiser of section 7.
 The screen gives no grade and applies no failing label. It advises the person who
 publishes. The prompt, the checklist and the model name are public. An author who
 disagrees replies on the pull request, and a maintainer decides. A form submitter cannot
-see the intake pull request; one who disagrees with a decline submits again through the
-form with changes.
+see the intake pull request; one who disagrees with a decline uses the dispute route
+(section 9).
 
 The model has no tools and returns a fixed structure. Notebook text can try to instruct
 it, so nothing it says can publish, merge or change anything. Input is truncated to a
@@ -231,10 +233,10 @@ action fixes it, copies the notebook folder into `QuantEcon/notes`, opens the di
 thread and writes its number into `meta.yml` (section 6.2), and merges. Running the
 action twice creates no second thread. Declining is also one action, with a reason.
 
-Outcome notices go through GitHub, not email. For a pull-request submission, the publish
-and decline actions comment on the pull request. Whichever route was used, the
-discussion thread of a published notebook mentions its authors (section 6.2), so GitHub
-notifies them.
+No outcome is sent by email. For a pull-request submission, the publish and decline
+actions comment on the pull request. A form submission's status is on the "Your
+submissions" page, below. Whichever route was used, publication is announced by the
+mention in the discussion thread (section 6.2).
 
 A form submission is a pull request in the private intake repository, so its submitter
 cannot see a comment there. Instead, the upload function, which already has the GitHub
@@ -278,10 +280,12 @@ When a notebook is published, the publish action opens one GitHub Discussion for
 `QuantEcon/notes` and records its number in `meta.yml`. The thread carries the
 notebook's slug, so the action can find an existing thread and never opens a second.
 
-An author is told about replies through GitHub. The thread mentions each author by
-their GitHub login in `authors[].github`, if they have one, so GitHub notifies them. The
-pull request or the sign-in on the form identifies the submitter, who may not be an
-author (section 4.4). Legacy authors without a GitHub login are not told about replies.
+An author is told about replies through GitHub. The thread mentions only verified
+logins, so GitHub notifies those authors: a form submitter's sign-in login, written to
+their `authors[].github` (section 5.1), and the login that opened a pull request, if it
+is an author's. A login merely typed into `meta.yml` is never mentioned. The pull
+request or the sign-in on the form identifies the submitter, who may not be an author
+(section 4.4). Authors without a verified login are not told about replies.
 
 The notebook page shows the thread's comments with a "Reply on GitHub" button. The site
 rebuilds when a comment is posted, and on a daily schedule as a fallback. Because the thread is tied to a number and not to the page address,
@@ -315,9 +319,10 @@ Two additions follow:
 
 - **Linked notebooks** get a notebook.link button, which opens the author's repository
   at the pinned commit with the author's own environment.
-- **A runtime we host** is tested in a spike: 20 legacy notebooks in a JupyterLite
-  deployed with the site and one shared QuantEcon environment. If at least half run, it
-  ships as "Run in browser" for every Python notebook.
+- **A runtime we host** is tested in a spike: a JupyterLite deployed with the site,
+  with one shared QuantEcon environment, loads 20 legacy notebooks from
+  `QuantEcon/notes`. If at least half run, it ships as "Run in browser" for every Python
+  notebook.
 
 Julia and R notebooks have download only until another route is shown to work.
 
@@ -360,13 +365,11 @@ its approach to consent. No view counts are shown on pages.
   it come the old submission id, title, date, topics, display name and deleted flag, and
   the author emails. The old id becomes `legacy.id`, and the old date becomes
   `legacy.date`, the original submission date. `published` is the date the notebook went
-  live on Notes. Emails are kept in private storage and never enter a repository.
-  Sign-in identifiers, access tokens, votes, viewer lists and flags never leave private
-  storage.
-- **Legacy authors' emails:** held in private storage. They never enter a repository,
-  are never shared, and are used only for Notes mail to legacy authors. Every message
-  carries an opt-out. How long the emails are kept, and how they are deleted, is set by
-  the data policy (#56).
+  live on Notes. Sign-in identifiers, access tokens, votes, viewer lists and flags never
+  leave private storage.
+- **Legacy authors' emails:** they are held in private storage and never enter a
+  repository. How they may be used, how long they are kept, how an author opts out of
+  further mail and how they are deleted are set by the data policy (#56).
 - **Review report:** before the mailing, each legacy notebook is reviewed and a short
   report is written for its author: whether it still runs in a current environment,
   outdated imports and interfaces, missing data files, a suggested level and topics, and

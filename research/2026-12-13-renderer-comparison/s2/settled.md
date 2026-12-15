@@ -36,9 +36,12 @@ changes made after the phase 1 review, when the legacy builds had started.
   tree (Node, Deno, Pandoc and every child), sampled every 100 ms from `/proc`.
 - **Clean:** before each run, `build.py` removes Quarto's `_site`, `.quarto` and
   `_freeze`, and everything in MyST's `_build` except `_build/templates`, and MyST's
-  generated `index.md`. Quarto's Sass cache (`~/.cache/quarto/sass`, five files, 84 KB,
-  written by the settling builds of 13 December) is not cleared: it persists through
-  every timed Quarto run, controls-only, corpus A and corpus B alike.
+  generated `index.md`. Quarto's Sass cache (`~/.cache/quarto/sass`, written by the
+  settling builds of 13 December) is not cleared: it persists through every timed Quarto
+  run, controls-only, corpus A and corpus B alike. Snapshots of it: five files, 84 KB by
+  `du`, at 06:58 on 14 December; 3 files, 41,629 bytes (52 KB by `du`), on 15 December.
+  Its folder last changed at 09:20 on 14 December, during the third timed run of Quarto
+  without 008, 098 and 104, which ended then.
 - **GitHub's runner figures on the day** (docs.github.com, "GitHub-hosted runners
   reference", read 14 December 2026): a standard Linux x64 runner for a public
   repository (`ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `ubuntu-26.04`) has
@@ -375,25 +378,33 @@ on the legacy pages. Neither changes a tool's settings or a build.
 
 - **F1, the build-log count** (`build.py categorise`). It matched "error" and
   "warning" anywhere in a line and gave a line to a notebook only if it named one.
-  Quarto colours its `WARN` lines with ANSI codes even in a pipe and names no notebook
-  in them, so its logs counted nothing: in Quarto's favour. Now ANSI codes are removed
-  and the log is split at carriage returns too; a line counts only if it starts with
-  the tool's marker (MyST: ⛔ or ⚠, so that its indented continuation lines, which can
-  echo a notebook's TeX, do not count; Quarto: `ERROR`, `[ERROR]`, `WARN`, `WARNING`
-  or `[WARNING]`); a Quarto line counts for the notebook of the latest `[ n/N]
-  STEM.ipynb` progress line, or for the build only after the listing page's progress
-  line or before the first. `build.py logcount` recounts a kept log. Errors / warnings
-  / notebooks with a line, before and after, from the kept logs:
+  Quarto colours its `WARN` lines with ANSI codes even in a pipe, so its logs counted
+  nothing, and most of those lines name no notebook: in Quarto's favour. Now ANSI codes
+  are removed; a line counts only if it starts with the tool's marker (MyST: ⛔ or ⚠, so
+  that its indented continuation lines, which can echo a notebook's TeX, do not count;
+  Quarto: `ERROR`, `[ERROR]`, `WARN`, `WARNING` or `[WARNING]`); a line that names a
+  notebook counts for it, for both tools; and a Quarto line that names none counts for
+  the notebook of the latest `[ n/N] STEM.ipynb` progress line, or for the build only
+  after the listing page's progress line or before the first. `build.py logcount`
+  recounts a kept log. Errors / warnings / notebooks with a line, before and after,
+  from the kept logs:
 
   | Log | Before | After |
   |---|---|---|
   | MyST, corpus A | 121 / 271 / 38 | 121 / 271 / 38 |
-  | Quarto, corpus A (the failed build) | 0 / 0 / 0 | 1 / 140 / 10 |
-  | Quarto, corpus A without 008, 098 and 104 | 0 / 0 / 0 | 0 / 144 / 11 |
+  | Quarto, corpus A (the failed build) | 0 / 0 / 0 | 1 / 140 / 20 |
+  | Quarto, corpus A without 008, 098 and 104 | 0 / 0 / 0 | 0 / 144 / 22 |
   | Controls only, MyST and Quarto | 4 / 0 / 2 and 0 / 0 / 0 | the same |
 
   The results branch had corrected part of this before (its commits `9f3ddf7` and
-  `73083ec`); the results give all four versions of the count.
+  `73083ec`); the results give all five versions of the count. As first fixed
+  (`a950622`), a Quarto line counted only by the latest progress line, even where it
+  named a notebook, while a MyST line counts for the notebook it names. The confirming
+  review of these fixes found this in Quarto's favour: the warnings Quarto writes while
+  rendering the listing page each name one notebook (11 lines in corpus A, 12 without
+  008, 098 and 104) and counted for the build only, giving 10 and 11 notebooks with a
+  line in place of 20 and 22. `df747bb` corrected it; Quarto's corpus B count (0 / 90
+  / 3), MyST's and the controls' do not change.
 - **F2, Quarto's code input.** For a kernelspec language Pandoc cannot highlight (such
   as `python3`, `python2` or `imatlab`), Quarto writes a cell's input as `<pre
   class="LANGUAGE cell-code"><code>` directly in `div.cell`, with no `sourceCode` class,

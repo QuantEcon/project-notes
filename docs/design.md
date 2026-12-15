@@ -200,7 +200,9 @@ adds a notebook folder. This arrives from a fork, in public, by the author's own
 Every submission gets the same two steps, whichever way it arrived.
 
 **Deterministic checks.** Metadata against the schema, size, notebook format, slug
-uniqueness, a duplicate check by content hash, and the sanitiser of section 7.
+uniqueness, a duplicate check by content hash, and the sanitiser of section 7. A folder
+not yet published may not set `published`, `updated` or `discussion`, and a pull request
+from a fork may not rename or delete a published folder.
 
 **AI screen.** A model reads the notebook as data and posts a checklist:
 
@@ -229,9 +231,12 @@ with an earlier published notebook are reviewed first in the queue. The target i
 response within five working days.
 
 A slug is proposed from the title at submission and checked for uniqueness. The publish
-action fixes it, copies the notebook folder into `QuantEcon/notes`, opens the discussion
-thread and writes its number into `meta.yml` (section 6.2), and merges. Running the
-action twice creates no second thread. Declining is also one action, with a reason.
+action fixes it, copies the notebook folder into `QuantEcon/notes` and merges. It then
+opens the discussion thread (section 6.2) and writes `published`, `updated` and the
+thread's number into `meta.yml` on `main`, in one commit of its own. The checks reject
+those fields in a folder not yet published (section 5.3), so the action never writes them
+to a pull request. Running the action twice creates no second thread. Declining is also
+one action, with a reason. A declined submitter may submit again with changes.
 
 No outcome is sent by email. For a pull-request submission, the publish and decline
 actions comment on the pull request. A form submission's status is on the "Your
@@ -347,7 +352,10 @@ its approach to consent. No view counts are shown on pages.
 - **Untrusted content:** notebook outputs can carry HTML and JavaScript. Submissions are
   sanitised at ingestion and again at render time, and the site sets a content security
   policy by meta tag, since GitHub Pages sends no custom headers. Script outputs, widget state and `<script>` tags are removed or the submission
-  is rejected.
+  is rejected. Each notebook's ingestion check runs with a time and memory limit, and a
+  notebook over either is rejected as too complex to check. The ingestion pass handles
+  what holds for any renderer; the render-time pass handles the chosen renderer's own
+  syntax.
 - **Untrusted code paths:** workflows that build or check a submission run without
   secrets. Privileged steps (the AI screen, the preview upload, the publish action) run
   separately and treat the submission as data: they never check out or execute it. Workflow files, scripts,
@@ -409,6 +417,12 @@ Published before the site opens:
   emails (section 8);
 - who may submit: a GitHub account is required (section 2);
 - a contributor guide, including how outputs with JavaScript degrade.
+
+A takedown deletes the notebook's folder from `QuantEcon/notes` and, where needed, from
+its history. The discussion thread is locked and its opening post says the notebook was
+removed; the thread is deleted only when the request concerns personal data or harm in
+the thread itself. For a legacy notebook, its file is also removed from the archived
+`QuantEcon/notebook-gallery`, and from its history where needed.
 
 ## 10. Future features
 

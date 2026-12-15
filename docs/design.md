@@ -19,10 +19,9 @@ survive in `QuantEcon/notebook-gallery`, and `notes.quantecon.org` redirects the
 The rebuild has three aims:
 
 - **Cheap to run:** a static site built by GitHub Actions, with one small serverless
-  function for uploads and a mail service for notices. No server or database to
-  maintain.
-- **Open to the whole audience:** submitting must not require a GitHub account or
-  knowledge of git.
+  function for uploads. No server or database to maintain.
+- **Open to the whole audience:** submitting needs a GitHub account but no knowledge of
+  git.
 - **Built for dialogue:** every notebook has a discussion thread, and its author is told
   when someone replies.
 
@@ -36,7 +35,7 @@ some mechanics (a schema-checked metadata file, AI disclosure) and nothing else.
 The main risk is that few people contribute, not that hosting costs too much. The first
 site gathered roughly 106 notebooks in six years, and `notebook-gallery` has invited
 pull requests since February 2025 with almost no response. The design answers this in
-four ways: a submission route with no account, a named person who publishes and curates,
+four ways: an upload form that needs no git, a named person who publishes and curates,
 notification so that authors and readers actually meet, and a small first release so
 that real use is observed early. The tracker's done-when includes a contribution target
 for the first year.
@@ -47,11 +46,9 @@ Every notebook declares a level: `school`, `undergraduate`, `graduate` or `resea
 The gallery filters by level, and the screening step checks that the stated level fits
 the content. A notebook is never judged against a level it does not claim.
 
-The minimum age to contribute is 13. The upload form asks whether the submitter is under
-18. Contributors under 18 publish under a first name or a pseudonym unless a teacher,
-parent or guardian submits on their behalf, because a name cannot be fully withdrawn
-from a public repository's history, and they have no author page. The conduct, privacy and takedown policies are
-published before the site opens (section 9).
+Submitting needs a GitHub account, by either route (section 5). Notes runs no age checks
+of its own: GitHub's terms set the minimum age. The conduct, privacy and takedown
+policies are published before the site opens (section 9).
 
 ## 3. Repositories
 
@@ -63,7 +60,7 @@ published before the site opens (section 9).
 | `QuantEcon/quantecon-plugins.mystmd` | Home of any MyST plugin Notes needs. |
 | `QuantEcon/actions` | Shared build, preview and publish actions that the Notes workflows consume. |
 | `QuantEcon/skills` | Home of the screening prompt and rubric (section 5.3). |
-| Private intake repository | Uploaded submissions awaiting review, submitter emails, the legacy review reports and the export of discussion threads. Named when it is created. |
+| Private intake repository | Uploaded submissions awaiting review, the legacy review reports and the export of discussion threads. Named when it is created. |
 | Private storage | The restored Bookshelf backup. It holds emails and sign-in identifiers and never enters a public repository. |
 
 `QuantEcon/Bookshelf` and `QuantEcon/notebook-gallery` are archived when the new site
@@ -111,10 +108,10 @@ authors:
     orcid: 0000-0000-0000-0000      # optional
 summary: One or two sentences.
 level: undergraduate               # school | undergraduate | graduate | research
-topics: [labour, dynamic-programming]
+topics: [labour, computational]
 language: python                   # python | julia | r | other
 license: CC-BY-4.0 AND MIT         # SPDX expression; `not-stated` only with a legacy id
-published: 2027-02-01
+published: 2027-02-01              # the date it went live on Notes
 updated: 2027-02-01
 ai_level: 1                        # AI disclosure, as in the Community Library
 ai_used_for: editing
@@ -127,6 +124,7 @@ source:                            # linked notebooks only
   ref: 3f2c9e1...                  # full commit hash
 legacy:                            # migrated notebooks only
   id: 5c3f...                      # old submission id, for redirects
+  date: 2018-03-14                 # optional; original submission date
 ```
 
 Topics come from a fixed list in `topics.yml`, seeded from the old site's taxonomy so
@@ -134,6 +132,8 @@ that legacy notebooks keep their topics.
 
 ### 4.3 Limits
 
+- A notebook's folder holds only `meta.yml` and `notebook.ipynb`. A notebook that needs
+  data loads it from a public URL.
 - A notebook is at most 10 MB.
 - Notebooks are rendered from their stored outputs. The build never executes them.
 - Counts, caches and build products are never committed.
@@ -160,25 +160,27 @@ author's own pull request ──► checks + AI screen ────────�
 
 ### 5.1 Upload form
 
-The site has a form: file, title, summary, name, email, level, topics, licence, AI
-disclosure, a declaration of whether the submitter is under 18, and the permission
-checkbox. The minimum age is 13.
+The site has a form, and the submitter signs in with GitHub to use it. The form's fields
+are file, title, summary, name, an optional ORCID iD, level, topics, licence, AI
+disclosure and the permission checkbox. The ORCID iD identifies the author; it is not a
+way to sign in. Notes runs no age checks of its own (section 2).
 
-The form posts to one small serverless function. The function checks size and file
-type, parses the notebook, and places the submission in a **private intake repository**
-as a pull request there. Nothing a person uploads is public until a maintainer has
-published it. A declined submission is deleted from intake.
+The form posts to one small serverless function. The function checks the sign-in, size
+and file type, parses the notebook, and places the submission in a **private intake
+repository** as a pull request there. Nothing a person uploads is public until a
+maintainer has published it. A declined submission is removed from view: its pull
+request is closed and its branch deleted. The closed pull request stays in GitHub,
+visible to maintainers only, and there is no route to purge it.
 
-The submitter's email is kept in intake only, never in `QuantEcon/notes`. It is used to
-report the outcome and to tell an author without a GitHub account about replies to their
-notebook. The privacy note states how long it is kept.
+The form collects no email. Notes reaches the submitter through their GitHub account:
+outcome notices as in section 5.4, and replies to their notebook as in section 6.2.
 
 The function is the only running service in the design. It acts through a GitHub App
 installed on the intake repository alone, rate-limits by address, uses a challenge to
 deter automated abuse, has a switch that turns submissions off, and raises an alert when
 its error or submission rate is unusual.
 
-An author with no GitHub account corrects or updates a notebook by submitting again
+An author corrects or updates a notebook by a pull request, or by submitting again
 through the form with the notebook's address.
 
 ### 5.2 Pull request
@@ -204,8 +206,7 @@ uniqueness, a duplicate check by content hash, and the sanitiser of section 7.
 
 The screen gives no grade and applies no failing label. It advises the person who
 publishes. The prompt, the checklist and the model name are public. An author who
-disagrees replies on the pull request, or to the outcome email, and a maintainer
-decides.
+disagrees replies to the outcome notice (section 5.4), and a maintainer decides.
 
 The model has no tools and returns a fixed structure. Notebook text can try to instruct
 it, so nothing it says can publish, merge or change anything. Input is truncated to a
@@ -220,9 +221,16 @@ response within five working days.
 
 A slug is proposed from the title at submission and checked for uniqueness. The publish
 action fixes it, copies the notebook folder into `QuantEcon/notes`, opens the discussion
-thread and writes its number into `meta.yml` (section 6.2), merges, and emails the
-submitter. Running the action twice creates no second thread. Declining is also one
-action, with a reason sent to the submitter.
+thread and writes its number into `meta.yml` (section 6.2), and merges. Running the
+action twice creates no second thread. Declining is also one action, with a reason.
+
+Outcome notices go through GitHub, not email. For a pull-request submission, the publish
+and decline actions comment on the pull request. Whichever route the author used, the
+discussion thread of a published notebook mentions them, so GitHub notifies them.
+
+**Open point for the owner:** a form submission is a pull request in the private intake
+repository, so its author cannot see a comment there. The design does not yet say how a
+form submitter learns that their notebook was declined, or why.
 
 ## 6. The site
 
@@ -259,10 +267,9 @@ When a notebook is published, the publish action opens one GitHub Discussion for
 `QuantEcon/notes` and records its number in `meta.yml`. The thread carries the
 notebook's slug, so the action can find an existing thread and never opens a second.
 
-An author is told about replies. An author who submitted by pull request is mentioned in
-the thread, so GitHub notifies them. An author who used the upload form is emailed when
-new comments appear. A GitHub login typed into the form is not verified and is never
-mentioned.
+An author is told about replies through GitHub. The thread mentions the author by the
+GitHub login of their pull request or of their sign-in on the form, so GitHub notifies
+them.
 
 The notebook page shows the thread's comments with a "Reply on GitHub" button. The site
 rebuilds when a comment is posted, and on a daily schedule as a fallback. Because the thread is tied to a number and not to the page address,
@@ -289,6 +296,8 @@ are noise. Both are recorded as future features.
 ### 6.4 Running a notebook
 
 The first release offers Colab for Python notebooks and download for every notebook.
+The `.ipynb` download is served from the content repository, `QuantEcon/notes`; the site
+carries no `.ipynb` copies.
 
 Two additions follow:
 
@@ -336,8 +345,16 @@ its approach to consent. No view counts are shown on pages.
 - **Source of files:** `QuantEcon/notebook-gallery`.
 - **Source of metadata and contacts:** one offline restore of the private backup. From
   it come the old submission id, title, date, topics, display name and deleted flag, and
-  the author emails for one mailing. Emails, sign-in identifiers, access tokens, votes,
-  viewer lists and flags never leave private storage.
+  the author emails. The old id becomes `legacy.id`, and the old date becomes
+  `legacy.date`, the original submission date. `published` is the date the notebook went
+  live on Notes. Emails are kept in private storage and never enter a repository.
+  Sign-in identifiers, access tokens, votes, viewer lists and flags never leave private
+  storage.
+- **Legacy authors' emails:** kept for later contact, not only for the consent mailing.
+  They are used only for that mailing and Notes announcements, and are never shared.
+  Every message to them carries an opt-out: an author who replies "unsubscribe" has
+  their address deleted. Addresses that bounce, or whose owners never reply, are deleted
+  after two years.
 - **Review report:** before the mailing, each legacy notebook is reviewed and a short
   report is written for its author: whether it still runs in a current environment,
   outdated imports and interfaces, missing data files, a suggested level and topics, and
@@ -370,8 +387,9 @@ Published before the site opens:
 
 - a code of conduct for submissions and discussion;
 - a takedown and dispute route, with a named contact and a response time;
-- a privacy note covering what the upload form collects and keeps;
-- the under-18 naming rule of section 2;
+- a privacy note covering what the upload form collects and keeps, and legacy authors'
+  emails (section 8);
+- who may submit: a GitHub account is required (section 2);
 - a contributor guide, including how outputs with JavaScript degrade.
 
 ## 10. Future features

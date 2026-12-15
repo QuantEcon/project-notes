@@ -142,22 +142,25 @@ Reference pages that failed: none.
 
 ## Build logs (R), counted by script
 
-Error and warning lines in the log each last timed run kept, by the four versions of `build.py`'s count. The three corrections change how lines are counted, not the builds. A Quarto corpus B run stopped at the time limit leaves the log written until then.
+Error and warning lines in the log each last timed run kept, by the five versions of `build.py`'s count. The four corrections change how lines are counted, not the builds. A Quarto corpus B run stopped at the time limit leaves the log written until then.
 
 | Log | Count | MyST errors | MyST warnings | MyST notebooks with a line | Quarto errors | Quarto warnings | Quarto notebooks with a line |
 |---|---|---|---|---|---|---|---|
 | corpus A | as first committed (4b7807e) | 121 | 271 | 38 | 0 | 0 | 0 |
 | corpus A | after the first correction (9625018) | 121 | 271 | 38 | 1 | 140 | 21 |
 | corpus A | after the second correction (73083ec) | 121 | 271 | 38 | 1 | 140 | 20 |
-| corpus A | after review round 2, F1 (a950622), as reported | 121 | 271 | 38 | 1 | 140 | 10 |
+| corpus A | after review round 2, F1 (a950622) | 121 | 271 | 38 | 1 | 140 | 10 |
+| corpus A | after the confirming review of F1 (df747bb), as reported | 121 | 271 | 38 | 1 | 140 | 20 |
 | corpus A without 008, 098, 104 (Quarto only) | as first committed (4b7807e) | n/a | n/a | n/a | 0 | 0 | 0 |
 | corpus A without 008, 098, 104 (Quarto only) | after the first correction (9625018) | n/a | n/a | n/a | 0 | 144 | 22 |
 | corpus A without 008, 098, 104 (Quarto only) | after the second correction (73083ec) | n/a | n/a | n/a | 0 | 144 | 22 |
-| corpus A without 008, 098, 104 (Quarto only) | after review round 2, F1 (a950622), as reported | n/a | n/a | n/a | 0 | 144 | 11 |
+| corpus A without 008, 098, 104 (Quarto only) | after review round 2, F1 (a950622) | n/a | n/a | n/a | 0 | 144 | 11 |
+| corpus A without 008, 098, 104 (Quarto only) | after the confirming review of F1 (df747bb), as reported | n/a | n/a | n/a | 0 | 144 | 22 |
 | corpus B | as first committed (4b7807e) | 1057 | 2327 | 332 | 0 | 0 | 0 |
 | corpus B | after the first correction (9625018) | 1057 | 2327 | 332 | 0 | 90 | 3 |
 | corpus B | after the second correction (73083ec) | 1057 | 2327 | 332 | 0 | 90 | 3 |
-| corpus B | after review round 2, F1 (a950622), as reported | 1057 | 2327 | 332 | 0 | 90 | 3 |
+| corpus B | after review round 2, F1 (a950622) | 1057 | 2327 | 332 | 0 | 90 | 3 |
+| corpus B | after the confirming review of F1 (df747bb), as reported | 1057 | 2327 | 332 | 0 | 90 | 3 |
 
 MyST's error lines for remote images it could not download (the builds have no network) name a hash and the URL, not the notebook, so the count per notebook misses them. Matched to notebooks by URL, by script: 26 lines on 7 notebooks (012: 6, 020: 3, 024: 2, 027: 4, 041: 2, 048: 6, 060: 3); 10 lines matched no notebook. `results.csv` gives them per notebook apart from the count. The lines name 21 distinct URLs in corpus A, and corpus B's 324 such lines name 21; a build with network would save each image it can fetch into the site.
 

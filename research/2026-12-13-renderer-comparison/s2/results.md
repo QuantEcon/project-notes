@@ -113,8 +113,8 @@ theme already sanitises outputs. Quarto keeps it on 15 notebooks.
 
 **Build logs,** counted by script (errors / warnings / notebooks with a line, by the
 final count): MyST corpus A 121 / 271 / 38, corpus B 1,057 / 2,327 / 332 (of its
-1,002 files); Quarto corpus A 1 / 140 / 10 (the build stops), corpus A without the three
-0 / 144 / 11, corpus B 0 / 90 / 3 (up to the time limit). 36 of MyST's corpus A error
+1,002 files); Quarto corpus A 1 / 140 / 20 (the build stops), corpus A without the three
+0 / 144 / 22, corpus B 0 / 90 / 3 (up to the time limit). 36 of MyST's corpus A error
 lines are remote images it could not download (the builds have no network); they name a
 URL, not a notebook, and are matched to notebooks by URL in `results.csv` (26 lines on 7
 notebooks; 10 matched none).
@@ -439,8 +439,17 @@ each is listed with its counts before and after.
   each Quarto line to the notebook being rendered; `73083ec` stopped giving the listing
   page's lines to a notebook; `a950622` (the phase 1 review's F1, on the rendering
   branch) counts only lines that start with the tool's own markers. Quarto's corpus A
-  log went from 0 errors and 0 warnings to 1 and 140; MyST's stayed at 121 and 271. All
-  four versions, for both tools and both corpora, are in `results-tables.md`.
+  log went from 0 errors and 0 warnings to 1 and 140; MyST's stayed at 121 and 271.
+- **The build-log count, a fourth time** (`df747bb`, from the confirming review of the
+  rendering branch): a Quarto line that names a notebook now counts for it, as a MyST
+  line does. Before, the warnings Quarto writes while rendering the listing page, each
+  naming one notebook (11 lines in corpus A, 12 without the three), counted for the
+  build only, in Quarto's favour. Quarto's notebooks with a line went from 10 to 20 in
+  corpus A and from 11 to 22 without the three; its error and warning totals, its
+  corpus B count (0 / 90 / 3), MyST's counts and the controls' did not change. In
+  `results.csv`, `quarto_log_warnings` rose by one on 12 notebooks. All five versions of
+  the count, for both tools and both corpora, are in `results-tables.md`. Nothing in the
+  pick changes: the log counts are reported under R, not part of its hard line.
 - **Checker fixes from round 1 of the phase 1 review** (`2eced5e`, recorded in
   `6e9d871`): B2 measured as written, with local copies of the scripts Quarto's template
   loads from other origins in the reads without the policy; blocked loads placed by the

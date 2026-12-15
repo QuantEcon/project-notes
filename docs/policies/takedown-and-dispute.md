@@ -51,8 +51,8 @@ repository may still hold it.
 
 The maintainer deletes the notebook's folder from `QuantEcon/notes`, and the page goes
 when the site is rebuilt. Where needed, the notebook is also removed from the
-repository's history. GitHub still shows it in the pull request that added it, and at
-its commit address, until GitHub Support removes them. A form submission's pull request in the private intake repository
+repository's history. GitHub still shows it in any pull request on `QuantEcon/notes`
+that added it, and at its commit address, until GitHub Support removes them. A form submission's pull request in the private intake repository
 cannot be purged; what happens to Notes' other private copies is for the data policy
 ([#56](https://github.com/QuantEcon/project-notes/issues/56)) to set. Copies elsewhere,
 such as forks, other people's clones and web archives, may remain.

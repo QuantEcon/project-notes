@@ -61,7 +61,7 @@ policies are published before the site opens (section 9).
 | `QuantEcon/quantecon-plugins.mystmd` | Home of any MyST plugin Notes needs. |
 | `QuantEcon/actions` | Shared build, preview and publish actions that the Notes workflows consume. |
 | `QuantEcon/skills` | Home of the screening prompt and rubric (section 5.3). |
-| Private intake repository | Uploaded submissions awaiting review, the merged pull requests of published uploads and the closed ones of declined uploads, the legacy review reports and the export of discussion threads. Named when it is created. |
+| Private intake repository | Uploaded submissions awaiting review, the merged pull requests of published uploads and the closed ones of declined uploads, the legacy review reports, the export of discussion threads and the list of removed slugs (section 9). Named when it is created. |
 | Private storage | The restored Bookshelf backup. It holds emails and sign-in identifiers and never enters a public repository. |
 
 `QuantEcon/Bookshelf` and `QuantEcon/notebook-gallery` are archived when the new site
@@ -231,12 +231,14 @@ with an earlier published notebook are reviewed first in the queue. The target i
 response within five working days.
 
 A slug is proposed from the title at submission and checked for uniqueness against
-existing folders and the slugs of removed notebooks (section 9). The publish
-action fixes it, copies the notebook folder into `QuantEcon/notes` and merges. It then
-opens the discussion thread (section 6.2) and writes `published`, `updated` and the
-thread's number into `meta.yml` on `main`, in one commit of its own. The checks reject
-those fields in a folder not yet published (section 5.3), so the action never writes them
-to a pull request. Running the action twice creates no second thread. Declining is also
+existing folders and the slugs of removed notebooks (section 9). The checks on a fork's
+pull request cannot read that private list (section 7), so the publish action, which
+reads the intake repository to copy form submissions, checks the slug against it again.
+The action then fixes the slug, copies the notebook folder into `QuantEcon/notes` and
+merges. After that it opens the discussion thread (section 6.2) and writes `published`,
+`updated` and the thread's number into `meta.yml` on `main`, in one commit of its own.
+The checks reject those fields in a folder not yet published (section 5.3), so the
+action never writes them to a pull request. Running the action twice creates no second thread. Declining is also
 one action, with a reason. A declined submitter may submit again with changes.
 
 **Open for the owner: the publish action's credential.** The action writes to
@@ -245,8 +247,8 @@ fields to `main`, which branch protection guards (section 7). The design's one G
 App is installed on the intake repository alone, and a commit made with a workflow's own
 token starts no build. Recommendation: a second App, used only by the publish workflow
 that a maintainer starts, installed on `QuantEcon/notes` as the only actor allowed to
-push to `main` directly. Its push starts the build, and its key joins the secrets in
-section 7.
+push to `main` directly, and on the intake repository to read it. Its push starts the
+build, and its key joins the secrets in section 7.
 
 No outcome is sent by email. For a pull-request submission, the publish and decline
 actions comment on the pull request. A form submission's status is on the "Your

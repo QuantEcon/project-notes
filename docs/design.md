@@ -23,8 +23,8 @@ The rebuild has three aims:
   database to maintain.
 - **Open to the whole audience:** submitting needs a GitHub account but no knowledge of
   git.
-- **Built for dialogue:** every notebook has a discussion thread, and its author is told
-  when someone replies.
+- **Built for dialogue:** every notebook has a discussion thread, and an author with a
+  GitHub login is told when someone replies.
 
 Notes is not the [Community Library](https://github.com/QuantEcon/community-library).
 The library is curated, tied to the SCE working group, and compares solutions to common
@@ -171,13 +171,14 @@ and file type, parses the notebook, and places the submission in a **private int
 repository** as a pull request there. Nothing a person uploads is public until a
 maintainer has published it. A declined submission is removed from view: its pull
 request is closed and its branch deleted. The closed pull request stays in GitHub,
-visible to maintainers only, and there is no route to purge it.
+visible to maintainers only, and there is no route to purge it. The function also shows
+each signed-in submitter a "Your submissions" page (section 5.4).
 
 The form collects no email, and Notes reaches people through GitHub. The sign-in
 identifies the submitter, who may send someone else's notebook with permission
-(section 4.4). Outcome notices are as in section 5.4, except for a decline, which is the
-open point there. Replies reach each author through their GitHub login in
-`authors[].github`, if they have one (section 6.2).
+(section 4.4). Outcome notices are as in section 5.4. A form submitter learns of a
+decline, and its reason, on the "Your submissions" page. Replies reach each author
+through their GitHub login in `authors[].github`, if they have one (section 6.2).
 
 The function is the only running service in the design. It acts through a GitHub App
 installed on the intake repository alone, rate-limits by address, uses a challenge to
@@ -210,8 +211,9 @@ uniqueness, a duplicate check by content hash, and the sanitiser of section 7.
 
 The screen gives no grade and applies no failing label. It advises the person who
 publishes. The prompt, the checklist and the model name are public. An author who
-disagrees replies on the pull request, and a maintainer decides. For a form submission,
-this waits on the open point in section 5.4.
+disagrees replies on the pull request, and a maintainer decides. A form submitter cannot
+see the intake pull request; one who disagrees with a decline submits again through the
+form with changes.
 
 The model has no tools and returns a fixed structure. Notebook text can try to instruct
 it, so nothing it says can publish, merge or change anything. Input is truncated to a
@@ -234,11 +236,12 @@ and decline actions comment on the pull request. Whichever route was used, the
 discussion thread of a published notebook mentions its authors (section 6.2), so GitHub
 notifies them.
 
-**Open point for the owner:** a form submission is a pull request in the private intake
-repository, so its submitter cannot see a comment there. A published form submission is
-announced to its author by the mention in the discussion thread, so only the decline is
-open: the design does not yet say how a form submitter learns that their notebook was
-declined, or why.
+A form submission is a pull request in the private intake repository, so its submitter
+cannot see a comment there. Instead, the upload function, which already has the GitHub
+sign-in, shows a "Your submissions" page. A signed-in submitter sees there the status of
+each of their submissions and, for a declined one, the reason, read from the intake
+repository. Nothing is stored outside the intake repository, nothing on the page is
+public, and no service is added. No decline notice is sent: the submitter has to look.
 
 ## 6. The site
 
@@ -360,10 +363,10 @@ its approach to consent. No view counts are shown on pages.
   live on Notes. Emails are kept in private storage and never enter a repository.
   Sign-in identifiers, access tokens, votes, viewer lists and flags never leave private
   storage.
-- **Legacy authors' emails:** kept for later contact, not only for the consent mailing.
-  They are used only for that mailing and Notes announcements, and are never shared.
-  Every message to them carries an opt-out, and using it deletes the address. Addresses
-  that bounce, or whose owners never reply, are deleted after two years.
+- **Legacy authors' emails:** held in private storage. They never enter a repository,
+  are never shared, and are used only for Notes mail to legacy authors. Every message
+  carries an opt-out. How long the emails are kept, and how they are deleted, is set by
+  the data policy (#56).
 - **Review report:** before the mailing, each legacy notebook is reviewed and a short
   report is written for its author: whether it still runs in a current environment,
   outdated imports and interfaces, missing data files, a suggested level and topics, and

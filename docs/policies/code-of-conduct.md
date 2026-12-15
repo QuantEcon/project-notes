@@ -10,7 +10,7 @@ It applies to:
 
 - the notebooks you submit, and everything you write about them on the form;
 - comments in a notebook's discussion thread;
-- pull requests, emails and any other contact with the people who run Notes.
+- pull requests and any other contact with the people who run Notes.
 
 Discussion threads are on GitHub, so GitHub's own rules apply there as well.
 
@@ -85,7 +85,7 @@ If you disagree with a decision made about you, see
 ## Questions for the project owner
 
 - Should this code adopt or point to an existing one, such as QuantEcon's own or the Contributor Covenant? (design §9)
-- §9 says "submissions and discussion": should the code also cover emails and other contact with the people who run Notes? (design §9)
+- §9 says "submissions and discussion": should the code also cover other contact with the people who run Notes? (design §9)
 - Who is the contact for conduct reports, and is it the same as the takedown contact? (design §9)
 - Should Notes threads use GitHub's "Report content" button and other moderation tools? (design §6.2)
 - Is the name of a person who reports kept private? (design §9)

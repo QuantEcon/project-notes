@@ -35,7 +35,7 @@ TOOLS = {
     "mathjax": os.environ.get("S2_QUARTO_MATHJAX", ""),   # output of `build.py mathjax`
     "mathjax2": os.environ.get("S2_MATHJAX2", ""),        # the npm package mathjax@2.7.7
     # The Python Quarto uses (rule 3): one with no Jupyter, so that no kernel can be
-    # found. Quarto's own venv holds ipykernel and a kernelspec; it is never used.
+    # found. Quarto's own venv no longer holds ipykernel or a kernelspec, and is never used.
     "quarto_python": os.environ.get("S2_QUARTO_PYTHON", "/usr/local/bin/python3"),
 }
 CPUS = "0-3"  # four CPUs for every timed build (criterion T)
@@ -177,10 +177,10 @@ def categorise(tool, log, stems):
     in a pipe). Only a line that starts with the tool's marker counts: for MyST, ⛔
     for an error and ⚠ for a warning, so that its indented continuation lines, which
     can echo a notebook's TeX, are not counted; for Quarto, ERROR or [ERROR], and
-    WARN, WARNING or [WARNING]. A MyST line counts for the notebook it names. A
-    Quarto line counts for the notebook of the latest "[ n/N] STEM.ipynb" progress
-    line; after a progress line for any other file, such as the listing page, or
-    before the first, it counts for the build only."""
+    WARN, WARNING or [WARNING]. A line that names a notebook counts for it, for both
+    tools. A Quarto line that names none counts for the notebook of the latest
+    "[ n/N] STEM.ipynb" progress line; after a progress line for any other file, such
+    as the listing page, or before the first, it counts for the build only."""
     err, warn = LEVELS[tool]
     counts = {"error": 0, "warning": 0, "per_notebook": {}}
     known = set(stems)
@@ -195,10 +195,8 @@ def categorise(tool, log, stems):
         if not kind:
             continue
         counts[kind] += 1
-        if tool == "myst":
-            hit = next((n for n in re.findall(r"(?<![\w-])([\w-]+)\.ipynb", line) if n in known), None)
-        else:
-            hit = current
+        named = next((n for n in re.findall(r"(?<![\w-])([\w-]+)\.ipynb", line) if n in known), None)
+        hit = named if tool == "myst" else (named or current)
         if hit:
             counts["per_notebook"].setdefault(hit, {"error": 0, "warning": 0})[kind] += 1
     return counts

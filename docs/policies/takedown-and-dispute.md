@@ -52,8 +52,16 @@ repository may still hold it.
 The maintainer deletes the notebook's folder from `QuantEcon/notes`, and the page goes
 when the site is rebuilt. Where needed, the notebook is also removed from the
 repository's history. GitHub still shows it in any pull request on `QuantEcon/notes`
-that added it, and at its commit address, until GitHub Support removes them. A form submission's pull request in the private intake repository
-cannot be purged; what happens to Notes' other private copies is for the data policy
+that added it, and at its commit address, until GitHub Support removes them.
+
+The notebook's discussion thread is locked, and its opening post says the notebook was
+removed. The thread is deleted only when the request concerns personal data or harm in
+the thread itself. For a notebook from the old gallery, its file is also removed from
+the archived `QuantEcon/notebook-gallery`, and from that repository's history where
+needed.
+
+A form submission's pull request in the private intake repository cannot be purged;
+what happens to Notes' other private copies is for the data policy
 ([#56](https://github.com/QuantEcon/project-notes/issues/56)) to set. Copies elsewhere,
 such as forks, other people's clones and web archives, may remain.
 
@@ -80,4 +88,3 @@ If two people disagree about who wrote a notebook or who should be credited:
 - Is an item hidden at once while an urgent request is looked into? (design §9)
 - Is the author told of a request and given time to reply before a takedown? (design §9)
 - How are authorship and credit disputes settled? (design §4.4)
-- On a takedown, what happens to the notebook's discussion thread and, for a legacy notebook, its file in the archived `QuantEcon/notebook-gallery`? (design §6.2, §8)

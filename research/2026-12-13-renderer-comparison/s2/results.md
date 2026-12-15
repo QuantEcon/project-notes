@@ -307,10 +307,10 @@ P for MyST: 3 / 6 / 12 person-days, with a thin margin after it.
   1-minute load average at the end of each run was about 1.0 on four CPUs. S2 found no
   option to render in parallel. Rendering parts of the site side by side and joining
   them was not tried; the listing page and the search index need the whole site.
-- **Z:** fails with the builds; met once R is. Without the three notebooks, scaling
-  corpus A (no corpus B without them was built): 6,133 files; the largest file in that
-  corpus A build is 7.4 MiB, but Z's largest file in corpus B was not measured for
-  Quarto.
+- **Z:** fails with the builds; probably met once R is. Without the three notebooks,
+  scaling corpus A (no corpus B without them was built): 6,133 files; the largest file
+  in that corpus A build is 7.4 MiB, but Z's largest file in corpus B was not measured
+  for Quarto.
 - **P:** fails with the builds; fixable by work, by serving the downloads from the
   content repository, as MyST's fix 1 does (0.5 / 1 / 2 person-days, and the same owner
   choice). Size without the three notebooks 0.982 GB with the copies and 0.470 GB
@@ -361,10 +361,11 @@ markup without the inline data and without a list of the site in each page, plus
 images, would be about 0.46 GB for 1,000 notebooks without the copies: P with a wide
 margin once downloads come from the content repository. Z and C would be met by
 construction. T would have to be designed for: nbconvert, untimed and run as one process
-per notebook with four at a time, wrote the corpus A reference's 114 pages in 77 s,
-which scales to about 690 s for 1,000 notebooks over the 112 legacy ones (about 675 s
-over all 114 pages). Much of that may be starting a process for each notebook,
-which a renderer of its own need not do, but S2 did not measure it.
+per notebook with four at a time, wrote the corpus A reference's 114 pages in 77 s
+(timed by the shell around `build.py reference`, which keeps no run record; no table
+holds it), which scales to about 690 s for 1,000 notebooks over the 112 legacy ones
+(about 675 s over all 114 pages). Much of that may be starting a process for each
+notebook, which a renderer of its own need not do, but S2 did not measure it.
 
 **How close the call is, and what would reverse it.** Like for like, leaving out the
 fixing of faults on both sides but counting each one's sanitiser, MyST costs 23 (11.5
@@ -379,7 +380,10 @@ custom renderer:
 - the owner keeping the downloads on the site (fix 1). Then every option misses P, and
   MyST by the most: after fixes 2 to 4, about 1.46 GB on corpus A scaled (1.742 GB less
   about 0.05 and 0.229), against about 1.02 GB for the custom renderer (0.46 plus
-  0.559 GB of copies) and about 1.02 to 1.03 GB for Quarto;
+  0.559 GB of copies) and about 1.02 to 1.03 GB for Quarto. The custom renderer, about
+  0.02 GB over, would be as close as Quarto, which misses T for reasons inherent to it,
+  and might get under with lossless recompression of its images; otherwise the owner
+  would need to revisit P itself;
 - the theme proving unable to drop the page list or the page JSON, or to keep remote
   images remote, cheaply;
 - the gallery expected to grow well past about 1,100 notebooks;
@@ -396,7 +400,7 @@ custom renderer:
 - How the pages look is for the owner's look at the sample, which can overturn this
   pick on rendering quality.
 
-## Rule 1 deviations
+## Rule 1 deviations and other departures
 
 1. **C for Quarto, on the build without the notebooks that stop it.** C is measured on
    each tool's corpus A site, and its baseline pages are the plain control, the listing
@@ -415,14 +419,14 @@ custom renderer:
    which exits 1 when rendered alone, so a Quarto corpus B build without the limit would
    either never end or fail at one of them, after the 008 copy.
 
+No build came near T's memory line, and none was stopped for memory.
+
 **A departure from rule 3, which rule 1 does not cover: a kernel installed but not used
 in the first Quarto runs.** The controls-only and corpus A Quarto runs ran with a
 `python3` kernelspec and ipykernel installed in Quarto's own environment. No build used
 them: no notebook was executed, and the builds ran Quarto with a Python that has no
 Jupyter (see "No kernel" under the corrections). They were removed after round 2 of the
 phase 1 review, before the corpus B runs.
-
-No build came near T's memory line, and none was stopped for memory.
 
 ## Corrections after S2 started
 
@@ -462,7 +466,9 @@ each is listed with its counts before and after.
   used the timed build of Quarto without the three, which differs from the one read
   before only in 12 pages' titles (see R). Both sites were re-checked in full, pages
   and C; MyST's page results and both tools' C results came out byte-identical to the
-  previous run's.
+  previous run's. Each tool's run also re-read all 114 reference pages with the same
+  checker, as section 3 of the criteria requires (the tagged copy of the reference,
+  unchanged since it was made).
 - **The policy tag** (`7f5efff`): HTML files with no `<head>` start tag now get the
   policy. Tagging stopped on 27 such files in MyST's corpus A site, before any checker
   run on a legacy page.

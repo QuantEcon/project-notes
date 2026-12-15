@@ -144,10 +144,10 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 | | MyST (manual theme) | Quarto | Reference (nbconvert lab) |
 |---|---|---|---|
 | Content area | `article.qm-doc` | `main#quarto-document-content` | `main` |
-| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it (added after the results review) | `.jp-CodeCell` |
+| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it (added after the first review of the results) | `.jp-CodeCell` |
 | Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` (the last added after round 2 of the phase 1 review) / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
-| Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
+| Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` (the first narrowed after round 1 of the phase 1 review) | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
 | Renderer-added text left out | heading `#` permalinks, equation links, copy buttons, output buttons, title-block items other than the h1 | anchor.js links, copy buttons, title-block metadata and categories | `¶` anchors, `In`/`Out` prompts, collapsers |
 | Wait before reading | load, network idle, images, 500 ms | MathJax: until the count of `mjx-container` is unchanged for five checks 200 ms apart and MathJax has started (at most 30 s), then 500 ms | MathJax 2's queue (`MathJax.Hub.Queue`), then 500 ms |
 | Tool stylesheet (L3) | `/_assets/root-*.css` | `site_libs/bootstrap/bootstrap*.min.css` | inline styles |

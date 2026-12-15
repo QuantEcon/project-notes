@@ -230,7 +230,8 @@ A person publishes every notebook, with one action. There is no automatic merge.
 with an earlier published notebook are reviewed first in the queue. The target is a
 response within five working days.
 
-A slug is proposed from the title at submission and checked for uniqueness. The publish
+A slug is proposed from the title at submission and checked for uniqueness against
+existing folders and discussion threads, locked ones included. The publish
 action fixes it, copies the notebook folder into `QuantEcon/notes` and merges. It then
 opens the discussion thread (section 6.2) and writes `published`, `updated` and the
 thread's number into `meta.yml` on `main`, in one commit of its own. The checks reject
@@ -342,10 +343,10 @@ its approach to consent. No view counts are shown on pages.
 
 ## 7. Build, hosting and security
 
-- **Build:** GitHub Actions builds the whole site on each push to `main`. The publish
-  action commits through the GitHub App, so its commit after the merge starts a build; a
-  commit made with a workflow's own token would start none. There is no incremental cache
-  until a measured build exceeds ten minutes.
+- **Build:** GitHub Actions builds the whole site on each push to `main`. A push made
+  with a workflow's own token starts no workflow, so the publish action starts the build
+  itself after its commit to `main`, with a `workflow_dispatch`, which that token may
+  start. There is no incremental cache until a measured build exceeds ten minutes.
 - **Hosting:** GitHub Pages for production, published with `QuantEcon/actions`. The
   output is plain files and can move to another host unchanged.
 - **Previews:** a submission's preview is built only after the deterministic checks
@@ -425,7 +426,8 @@ its history. The discussion thread is locked and its opening post says the noteb
 removed; the thread is deleted only when the request concerns personal data or harm in
 the thread itself. For a legacy notebook, its file is also removed from the archived
 `QuantEcon/notebook-gallery`, and from its history where needed. GitHub still shows a
-removed file at its commit address until GitHub Support removes it. The slug of a
+removed file at its commit address unless GitHub Support agrees to remove it, which it
+does only for sensitive data. The slug of a
 removed notebook is not reused, so no later notebook is attached to its locked thread.
 
 ## 10. Future features

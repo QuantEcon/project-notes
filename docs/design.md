@@ -238,8 +238,9 @@ The action then fixes the slug, copies the notebook folder into `QuantEcon/notes
 merges. After that it opens the discussion thread (section 6.2) and writes `published`,
 `updated` and the thread's number into `meta.yml` on `main`, in one commit of its own.
 The checks reject those fields in a folder not yet published (section 5.3), so the
-action never writes them to a pull request. Running the action twice creates no second thread. Declining is also
-one action, with a reason. A declined submitter may submit again with changes.
+action never writes them to a pull request. Running the action twice creates no second
+thread. Declining is also one action, with a reason. A declined submitter may submit
+again with changes.
 
 **Open for the owner: the publish action's credential.** The action writes to
 `QuantEcon/notes`: it copies a form submission in, merges, and commits the publication

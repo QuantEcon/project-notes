@@ -19,7 +19,8 @@ survive in `QuantEcon/notebook-gallery`, and `notes.quantecon.org` redirects the
 The rebuild has three aims:
 
 - **Cheap to run:** a static site built by GitHub Actions, with one small serverless
-  function for uploads. No server or database to maintain.
+  function for uploads and a mail service for mail to legacy authors. No server or
+  database to maintain.
 - **Open to the whole audience:** submitting needs a GitHub account but no knowledge of
   git.
 - **Built for dialogue:** every notebook has a discussion thread, and its author is told
@@ -127,8 +128,8 @@ legacy:                            # migrated notebooks only
   date: 2018-03-14                 # optional; original submission date
 ```
 
-Topics come from a fixed list in `topics.yml`, seeded from the old site's taxonomy so
-that legacy notebooks keep their topics.
+Topics come from a fixed list in `topics.yml`: the old site's 22 fields, so that legacy
+notebooks keep their topics.
 
 ### 4.3 Limits
 
@@ -172,8 +173,11 @@ maintainer has published it. A declined submission is removed from view: its pul
 request is closed and its branch deleted. The closed pull request stays in GitHub,
 visible to maintainers only, and there is no route to purge it.
 
-The form collects no email. Notes reaches the submitter through their GitHub account:
-outcome notices as in section 5.4, and replies to their notebook as in section 6.2.
+The form collects no email, and Notes reaches people through GitHub. The sign-in
+identifies the submitter, who may send someone else's notebook with permission
+(section 4.4). Outcome notices are as in section 5.4, except for a decline, which is the
+open point there. Replies reach each author through their GitHub login in
+`authors[].github`, if they have one (section 6.2).
 
 The function is the only running service in the design. It acts through a GitHub App
 installed on the intake repository alone, rate-limits by address, uses a challenge to
@@ -206,7 +210,8 @@ uniqueness, a duplicate check by content hash, and the sanitiser of section 7.
 
 The screen gives no grade and applies no failing label. It advises the person who
 publishes. The prompt, the checklist and the model name are public. An author who
-disagrees replies to the outcome notice (section 5.4), and a maintainer decides.
+disagrees replies on the pull request, and a maintainer decides. For a form submission,
+this waits on the open point in section 5.4.
 
 The model has no tools and returns a fixed structure. Notebook text can try to instruct
 it, so nothing it says can publish, merge or change anything. Input is truncated to a
@@ -225,12 +230,15 @@ thread and writes its number into `meta.yml` (section 6.2), and merges. Running 
 action twice creates no second thread. Declining is also one action, with a reason.
 
 Outcome notices go through GitHub, not email. For a pull-request submission, the publish
-and decline actions comment on the pull request. Whichever route the author used, the
-discussion thread of a published notebook mentions them, so GitHub notifies them.
+and decline actions comment on the pull request. Whichever route was used, the
+discussion thread of a published notebook mentions its authors (section 6.2), so GitHub
+notifies them.
 
 **Open point for the owner:** a form submission is a pull request in the private intake
-repository, so its author cannot see a comment there. The design does not yet say how a
-form submitter learns that their notebook was declined, or why.
+repository, so its submitter cannot see a comment there. A published form submission is
+announced to its author by the mention in the discussion thread, so only the decline is
+open: the design does not yet say how a form submitter learns that their notebook was
+declined, or why.
 
 ## 6. The site
 
@@ -267,9 +275,10 @@ When a notebook is published, the publish action opens one GitHub Discussion for
 `QuantEcon/notes` and records its number in `meta.yml`. The thread carries the
 notebook's slug, so the action can find an existing thread and never opens a second.
 
-An author is told about replies through GitHub. The thread mentions the author by the
-GitHub login of their pull request or of their sign-in on the form, so GitHub notifies
-them.
+An author is told about replies through GitHub. The thread mentions each author by
+their GitHub login in `authors[].github`, if they have one, so GitHub notifies them. The
+pull request or the sign-in on the form identifies the submitter, who may not be an
+author (section 4.4). Legacy authors without a GitHub login are not told about replies.
 
 The notebook page shows the thread's comments with a "Reply on GitHub" button. The site
 rebuilds when a comment is posted, and on a daily schedule as a fallback. Because the thread is tied to a number and not to the page address,
@@ -334,9 +343,10 @@ its approach to consent. No view counts are shown on pages.
   secrets. Privileged steps (the AI screen, the preview upload, the publish action) run
   separately and treat the submission as data: they never check out or execute it. Workflow files, scripts,
   the schema and the theme are protected by code owners and branch protection.
-- **Secrets:** the GitHub App's key, the model API key, the mail service key, the
-  preview upload token and the form challenge secret. None is reachable from a workflow
-  that builds or checks submitted content.
+- **Secrets:** the GitHub App's key, the client secret for GitHub sign-in on the form,
+  the model API key, the mail service key, the preview upload token and the form
+  challenge secret. None is reachable from a workflow that builds or checks submitted
+  content.
 - **Rehearsal:** before the public address moves, the whole path is rehearsed on a
   staging address: upload, screen, publish, discuss, and a takedown.
 
@@ -352,9 +362,8 @@ its approach to consent. No view counts are shown on pages.
   storage.
 - **Legacy authors' emails:** kept for later contact, not only for the consent mailing.
   They are used only for that mailing and Notes announcements, and are never shared.
-  Every message to them carries an opt-out: an author who replies "unsubscribe" has
-  their address deleted. Addresses that bounce, or whose owners never reply, are deleted
-  after two years.
+  Every message to them carries an opt-out, and using it deletes the address. Addresses
+  that bounce, or whose owners never reply, are deleted after two years.
 - **Review report:** before the mailing, each legacy notebook is reviewed and a short
   report is written for its author: whether it still runs in a current environment,
   outdated imports and interfaces, missing data files, a suggested level and topics, and

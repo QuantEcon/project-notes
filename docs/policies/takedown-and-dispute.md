@@ -58,7 +58,8 @@ The notebook's discussion thread is locked, and its opening post says the notebo
 removed. The thread is deleted only when the request concerns personal data or harm in
 the thread itself. For a notebook from the old gallery, its file is also removed from
 the archived `QuantEcon/notebook-gallery`, and from that repository's history where
-needed.
+needed. There too, GitHub shows the file at its commit address until GitHub Support
+removes it. The removed notebook's address is not given to another notebook.
 
 A form submission's pull request in the private intake repository cannot be purged;
 what happens to Notes' other private copies is for the data policy

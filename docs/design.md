@@ -61,7 +61,7 @@ policies are published before the site opens (section 9).
 | `QuantEcon/quantecon-plugins.mystmd` | Home of any MyST plugin Notes needs. |
 | `QuantEcon/actions` | Shared build, preview and publish actions that the Notes workflows consume. |
 | `QuantEcon/skills` | Home of the screening prompt and rubric (section 5.3). |
-| Private intake repository | Uploaded submissions awaiting review, the closed pull requests of declined ones, the legacy review reports and the export of discussion threads. Named when it is created. |
+| Private intake repository | Uploaded submissions awaiting review, the merged pull requests of published uploads and the closed ones of declined uploads, the legacy review reports and the export of discussion threads. Named when it is created. |
 | Private storage | The restored Bookshelf backup. It holds emails and sign-in identifiers and never enters a public repository. |
 
 `QuantEcon/Bookshelf` and `QuantEcon/notebook-gallery` are archived when the new site
@@ -163,8 +163,9 @@ author's own pull request ──► checks + AI screen ────────�
 
 The site has a form, and the submitter signs in with GitHub to use it. The form's fields
 are file, title, summary, name, an optional ORCID iD, level, topics, licence, AI
-disclosure and the permission checkbox. The ORCID iD identifies the author; it is not a
-way to sign in. Notes runs no age checks of its own (section 2).
+disclosure, whether the submitter is one of the authors and which, and the permission
+checkbox. The ORCID iD identifies the author; it is not a way to sign in. Notes runs no
+age checks of its own (section 2).
 
 The form posts to one small serverless function. The function checks the sign-in, size
 and file type, parses the notebook, and places the submission in a **private intake
@@ -179,8 +180,7 @@ identifies the submitter, who may send someone else's notebook with permission
 (section 4.4). If the submitter is an author, the function writes their sign-in login
 to that author's `authors[].github`. Outcome notices are as in section 5.4. A form
 submitter learns of a decline, and its reason, on the "Your submissions" page. Replies
-reach each author through their GitHub login in `authors[].github`, if they have one
-(section 6.2).
+reach the submitter, if an author, through that login (section 6.2).
 
 The function is the only running service in the design. It acts through a GitHub App
 installed on the intake repository alone, rate-limits by address, uses a challenge to
@@ -235,8 +235,8 @@ action twice creates no second thread. Declining is also one action, with a reas
 
 No outcome is sent by email. For a pull-request submission, the publish and decline
 actions comment on the pull request. A form submission's status is on the "Your
-submissions" page, below. Whichever route was used, publication is announced by the
-mention in the discussion thread (section 6.2).
+submissions" page, below. Whichever route was used, publication is announced to an
+author with a verified login by the mention in the discussion thread (section 6.2).
 
 A form submission is a pull request in the private intake repository, so its submitter
 cannot see a comment there. Instead, the upload function, which already has the GitHub
@@ -282,10 +282,11 @@ notebook's slug, so the action can find an existing thread and never opens a sec
 
 An author is told about replies through GitHub. The thread mentions only verified
 logins, so GitHub notifies those authors: a form submitter's sign-in login, written to
-their `authors[].github` (section 5.1), and the login that opened a pull request, if it
-is an author's. A login merely typed into `meta.yml` is never mentioned. The pull
-request or the sign-in on the form identifies the submitter, who may not be an author
-(section 4.4). Authors without a verified login are not told about replies.
+their `authors[].github` (section 5.1), and the login that opened a pull request against
+`QuantEcon/notes`, if it matches an `authors[].github`. A login merely typed into
+`meta.yml` is never mentioned. The pull request or the sign-in on the form identifies the
+submitter, who may not be an author (section 4.4). Authors without a verified login are
+not told about replies.
 
 The notebook page shows the thread's comments with a "Reply on GitHub" button. The site
 rebuilds when a comment is posted, and on a daily schedule as a fallback. Because the thread is tied to a number and not to the page address,
@@ -367,9 +368,10 @@ its approach to consent. No view counts are shown on pages.
   `legacy.date`, the original submission date. `published` is the date the notebook went
   live on Notes. Sign-in identifiers, access tokens, votes, viewer lists and flags never
   leave private storage.
-- **Legacy authors' emails:** they are held in private storage and never enter a
-  repository. How they may be used, how long they are kept, how an author opts out of
-  further mail and how they are deleted are set by the data policy (#56).
+- **Legacy authors' emails:** they are held in private storage, never enter a
+  repository and are never shared. They are used only for Notes mail to legacy authors.
+  How long they are kept, how an author opts out and how they are deleted are set by the
+  data policy (#56).
 - **Review report:** before the mailing, each legacy notebook is reviewed and a short
   report is written for its author: whether it still runs in a current environment,
   outdated imports and interfaces, missing data files, a suggested level and topics, and
@@ -401,7 +403,8 @@ rota.
 Published before the site opens:
 
 - a code of conduct for submissions and discussion;
-- a takedown and dispute route, with a named contact and a response time;
+- a takedown and dispute route, including disputes over a decline, with a named contact
+  and a response time;
 - a privacy note covering what the upload form collects and keeps, and legacy authors'
   emails (section 8);
 - who may submit: a GitHub account is required (section 2);

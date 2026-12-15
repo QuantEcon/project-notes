@@ -117,9 +117,7 @@ are not told about replies.
 ## Correcting a published notebook
 
 Open a pull request that changes the files in the notebook's folder, or submit again
-through the form, giving the notebook's address. The only checks that the change comes
-from an author are your GitHub account, your confirmation that you may share the work,
-and the person who publishes it.
+through the form, giving the notebook's address.
 
 The address never changes. A pull request from a fork that renames or deletes a
 published notebook's folder fails its checks. Older versions stay in the public
@@ -179,7 +177,6 @@ now. Later releases may add more ways to run a notebook.
 
 - Does a model read submissions, and which? ([#41](https://github.com/QuantEcon/project-notes/issues/41), design §5.3)
 - Where do the `meta.yml` template and schema live for pull-request authors? (design §4.2, [#10](https://github.com/QuantEcon/project-notes/issues/10))
-- Does a correction go through the full checks, AI screen and five-day target? (design §5.3, §5.4)
 - Which outputs are removed, and which cause rejection? (design §7)
 - Is a still image saved alongside an interactive output shown in its place? (design §7, §9)
 - What is the short list of other licences? (design §4.4)

@@ -23,6 +23,7 @@ not a status log.
 | [`inventory.py`](inventory.py) | The script that reads each notebook as JSON and writes the two files below. Python standard library only. |
 | [`inventory.csv`](inventory.csv) | One row per notebook, keyed by index number. Columns are defined below. |
 | [`inventory-summary.md`](inventory-summary.md) | Aggregates, the three largest notebooks, duplicates and the verification sample. Generated; do not edit by hand. |
+| [`s2/`](s2/) | Step S2: the two control notebooks, each tool's configuration, the build and checker scripts with the checker's fixtures, and what was settled before any legacy notebook was built ([`s2/settled.md`](s2/settled.md)). |
 
 ## Sources
 

@@ -1,0 +1,10 @@
+# MyST project for the S2 sites. build.py writes THEME_DIR, the manual theme's
+# bundle built from the theme workspace (make build-manual), unpatched.
+version: 1
+project:
+  title: Notebooks
+  toc:
+    - file: index.md
+    - pattern: "*.ipynb"
+site:
+  template: THEME_DIR

@@ -1,0 +1,97 @@
+{
+  "myst": {
+    "about": "mystmd 1.15.0 with the QuantEcon manual theme at ba1781f",
+    "policy": "tool",
+    "page": "{stem}/index.html",
+    "content": "article.qm-doc",
+    "exclude": [
+      ".qm-heading-anchor",
+      "a[aria-label='Link to this Equation']",
+      ".qm-code button",
+      ".qm-doc-header > :not(h1)",
+      ".qm-output button"
+    ],
+    "maths": ".katex",
+    "mathsError": "span.text-myst-warning-text:not([title='Cross Reference Not Found']):not([title='Citation Not Found']):not([title='Citation Has No Label']):not([title^='Unexecuted inline expression']), pre:has(> .text-myst-error), .katex-error",
+    "mathsHidden": null,
+    "displayMaths": ".katex-display, pre:has(> .text-myst-error)",
+    "cell": "[data-name='outputs-container']",
+    "inputPrev": ".qm-code",
+    "input": "pre",
+    "block": ".qm-output",
+    "stylesheet": "^/_assets/root-[^/]*\\.css$",
+    "wait": "null",
+    "settleMs": 500,
+    "c": {
+      "listing": "/",
+      "listingLinks": "article.qm-doc a[href]",
+      "pager": null,
+      "searchOpen": "key:Control+k",
+      "searchResults": "#search-list a[href]",
+      "links": [
+        ".qm-pager a",
+        ".qm-rail a[href$='/active-control']",
+        "a.qm-brand"
+      ]
+    }
+  },
+  "quarto": {
+    "about": "Quarto 1.11.9 (Pandoc 3.10) with MathJax 4.1.3 served from the site",
+    "policy": "tool",
+    "page": "{stem}.html",
+    "content": "main#quarto-document-content",
+    "exclude": [
+      ".anchorjs-link",
+      ".code-copy-button",
+      ".quarto-title-meta",
+      ".quarto-title-block .quarto-categories",
+      "#title-block-header .description",
+      ".code-copy-outer-scaffold > button"
+    ],
+    "maths": "mjx-container",
+    "mathsError": "mjx-container:has(mjx-merror, mjx-mtext[style*='red'])",
+    "mathsHidden": null,
+    "displayMaths": "span.math.display",
+    "cell": "div.cell",
+    "inputPrev": null,
+    "input": "div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code",
+    "looseCell": "div.code-copy-outer-scaffold:has(> .cell-code)",
+    "block": ".cell-output",
+    "stylesheet": "/site_libs/bootstrap/bootstrap[^/]*\\.min\\.css$",
+    "wait": "new Promise((done) => { let last = -1, same = 0; const t0 = Date.now(); const engine = !!document.querySelector('script[src*=\"tex-chtml\"]'); const tick = () => { const n = document.querySelectorAll('mjx-container').length; if (n === last) same += 1; else { same = 0; last = n; } if ((same >= 5 && (!engine || (window.MathJax && MathJax.startup))) || Date.now() - t0 > 30000) done(); else setTimeout(tick, 200); }; tick(); })",
+    "settleMs": 500,
+    "c": {
+      "listing": "/index.html",
+      "listingLinks": ".quarto-listing a[href]",
+      "pager": ".listing-pagination .page-link[data-i]",
+      "searchOpen": "click:.aa-DetachedSearchButton",
+      "searchResults": ".aa-Item a[href]",
+      "links": [
+        "a.navbar-brand"
+      ]
+    }
+  },
+  "reference": {
+    "about": "nbconvert 7.18.0, lab template, MathJax 2.7.7 served from the site",
+    "policy": "reference-page",
+    "page": "{stem}.html",
+    "content": "main",
+    "exclude": [
+      "a.anchor-link",
+      ".jp-InputPrompt",
+      ".jp-OutputPrompt",
+      ".jp-Collapser"
+    ],
+    "maths": ".MathJax_CHTML",
+    "mathsError": ".MathJax_CHTML:has(.mjx-noError, .mjx-merror, .mjx-mtext[style*='red'])",
+    "mathsHidden": ".MathJax_Preview, .MJX_Assistive_MathML",
+    "displayMaths": ".MJXc-display",
+    "cell": ".jp-CodeCell",
+    "inputPrev": null,
+    "input": ".jp-InputArea-editor",
+    "block": ".jp-OutputArea-output",
+    "stylesheet": "inline",
+    "wait": "(window.MathJax && MathJax.Hub) ? new Promise((r) => MathJax.Hub.Queue(r)) : null",
+    "settleMs": 500
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "s2-checker",
+  "private": true,
+  "description": "Renderer comparison S2: fault checker and CSP tag script. Playwright 1.63 and Chromium are used as installed on the machine (NODE_PATH).",
+  "dependencies": {
+    "parse5": "7.3.0"
+  }
+}

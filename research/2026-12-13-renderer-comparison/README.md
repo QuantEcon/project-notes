@@ -24,6 +24,7 @@ not a status log.
 | [`inventory.csv`](inventory.csv) | One row per notebook, keyed by index number. Columns are defined below. |
 | [`inventory-summary.md`](inventory-summary.md) | Aggregates, the three largest notebooks, duplicates and the verification sample. Generated; do not edit by hand. |
 | [`s2/`](s2/) | Step S2: the two control notebooks, each tool's configuration, the build and checker scripts with the checker's fixtures, and what was settled before any legacy notebook was built ([`s2/settled.md`](s2/settled.md)). |
+| [`s2/results.md`](s2/results.md) | S2's results against each criterion and the provisional recommendation for QuantEcon/project-notes#43, with the generated tables ([`s2/results-tables.md`](s2/results-tables.md)), one row per legacy notebook ([`s2/results.csv`](s2/results.csv)) and the script that writes both ([`s2/results.py`](s2/results.py)). |
 
 ## Sources
 

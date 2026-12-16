@@ -25,12 +25,28 @@ module.exports = function extractPage(sel) {
   };
 
   // Code cells: the outermost elements matching sel.cell, with their input and blocks.
-  const cellEls = [...content.querySelectorAll(sel.cell)]
-    .filter((c) => !c.parentElement.closest(sel.cell));
+  // Where a tool writes a cell's input without the cell's wrapper (sel.looseCell,
+  // outside any sel.cell), the cell is that input element and the output blocks
+  // that follow it directly as siblings.
+  const groups = [...content.querySelectorAll(sel.cell)]
+    .filter((c) => !c.parentElement.closest(sel.cell)).map((c) => [c]);
+  if (sel.looseCell) {
+    const loose = [...content.querySelectorAll(sel.looseCell)]
+      .filter((e) => !e.closest(sel.cell) && !e.parentElement.closest(sel.looseCell));
+    for (const e of loose) {
+      const g = [e];
+      for (let s = e.nextElementSibling; s && s.matches(sel.block); s = s.nextElementSibling) g.push(s);
+      groups.push(g);
+    }
+    groups.sort((a, b) => ((a[0].compareDocumentPosition(b[0]) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1));
+  }
+  const cellEls = groups.map((g) => g[0]);
   const cellIndex = new Map();
+  const cellPart = new Set();
   const inputOwner = new Map();
   cellEls.forEach((c, i) => {
     cellIndex.set(c, i);
+    groups[i].slice(1).forEach((x) => cellPart.add(x));
     if (sel.inputPrev) {
       const prev = c.previousElementSibling;
       if (prev && prev.matches(sel.inputPrev)) inputOwner.set(prev, i);
@@ -112,11 +128,11 @@ module.exports = function extractPage(sel) {
       const prev = c.previousElementSibling;
       if (prev && inputOwner.get(prev) === i) inputEl = prev.querySelector(sel.input) || prev;
     } else {
-      inputEl = c.querySelector(sel.input);
+      inputEl = c.querySelector(sel.input) || (c.matches(sel.cell) ? null : c);
     }
     const inParts = [];
     if (inputEl) collect(inputEl, inParts, {});
-    const blocks = [...c.querySelectorAll(sel.block)]
+    const blocks = groups[i].flatMap((x) => (x === c ? [...x.querySelectorAll(sel.block)] : [x]))
       .filter((b) => !b.parentElement.closest(sel.block)).map(blockInfo);
     const input = inParts.join('');
     return { input, blocks, setAside: input.trim() === '' && blocks.length === 0 };
@@ -134,7 +150,7 @@ module.exports = function extractPage(sel) {
         if (!cells[cellIndex.get(el)].setAside) newRun();
         return true;
       }
-      return inputOwner.has(el);
+      return cellPart.has(el) || inputOwner.has(el);
     },
     onMath: (el) => mathHook(cur)(el),
     onImg: (el) => cur.images.push(imgInfo(el)),

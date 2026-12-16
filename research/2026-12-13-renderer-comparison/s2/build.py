@@ -3,10 +3,12 @@
 
 Standard library only. It never prints a notebook's text or a build log line:
 only exit codes, times, sizes and counts. Paths to the tools come from the
-environment (see TOOLS below).
+environment (see TOOLS below); S2_RUN_LIMIT sets a wall-clock limit for one
+build, in seconds (see LIMIT_S).
 
   build.py prepare TOOL INPUTS SITE      copy notebooks and configuration into SITE
   build.py run TOOL SITE OUT.json        clean, then build once, timed (T)
+  build.py timed LABEL OUTDIR TOOL:SITE...  three runs of each, interleaved, on a quiet machine
   build.py measure TOOL SITE OUT.json    size, files, largest file, by kind (Z, P)
   build.py reference INPUTS OUT          nbconvert each notebook (the reference)
   build.py mathjax NPM_DIR OUT           assemble MathJax 4 for Quarto to serve itself
@@ -17,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -37,6 +40,11 @@ TOOLS = {
 }
 CPUS = "0-3"  # four CPUs for every timed build (criterion T)
 NO_NETWORK = ["unshare", "-n", sys.executable, "-I", str(HERE / "lo-up-exec.py")]
+# A wall-clock limit for one build, in seconds; 0 means none. A build still running
+# at the limit is killed with its whole process tree and recorded as killed. Like
+# any failed build it fails T, Z and P; the limit only stops a build that would
+# otherwise not end. It is a measurement guard, not a tool setting.
+LIMIT_S = float(os.environ.get("S2_RUN_LIMIT", "0"))
 
 
 def notebooks(folder):
@@ -92,25 +100,64 @@ def command(tool):
     return [TOOLS["quarto"], "render"]
 
 
-def tree_rss(root_pid):
-    """Summed resident set size, in bytes, of a process and all its descendants."""
-    children, rss = {}, {}
+# Processes of the kind a build or a page check runs. Another such process, or
+# load, during a timed run means the run overlapped other work.
+TOOL_COMM = re.compile(r"^(node|myst|quarto|deno|pandoc|chrome|chromium|headless_shell|esbuild)$")
+
+
+def processes():
+    """pid -> (command name, state, parent pid, resident bytes), from /proc."""
+    out = {}
     for d in os.listdir("/proc"):
         if not d.isdigit():
             continue
         try:
             with open(f"/proc/{d}/stat") as f:
-                fields = f.read().rsplit(")", 1)[1].split()
-            children.setdefault(int(fields[1]), []).append(int(d))
-            rss[int(d)] = int(fields[21]) * os.sysconf("SC_PAGE_SIZE")
+                text = f.read()
+            comm = text[text.index("(") + 1:text.rindex(")")]
+            fields = text[text.rindex(")") + 2:].split()
+            out[int(d)] = (comm, fields[0], int(fields[1]), int(fields[21]) * os.sysconf("SC_PAGE_SIZE"))
         except (OSError, IndexError, ValueError):
             pass
-    total, stack = 0, [root_pid]
+    return out
+
+
+def tree(procs, root_pid):
+    children = {}
+    for pid, (_, _, ppid, _) in procs.items():
+        children.setdefault(ppid, []).append(pid)
+    seen, stack = set(), [root_pid]
     while stack:
         pid = stack.pop()
-        total += rss.get(pid, 0)
+        seen.add(pid)
         stack.extend(children.get(pid, []))
-    return total
+    return seen
+
+
+def tree_rss(root_pid, procs=None):
+    """Summed resident set size, in bytes, of a process and all its descendants."""
+    procs = procs if procs is not None else processes()
+    return sum(procs[p][3] for p in tree(procs, root_pid) if p in procs)
+
+
+def foreign_tools(procs, mine):
+    """Running build or browser processes outside the given process tree."""
+    return {p for p, (comm, state, _, _) in procs.items()
+            if p not in mine and state != "Z" and TOOL_COMM.match(comm)}
+
+
+def load1():
+    return float(Path("/proc/loadavg").read_text().split()[0])
+
+
+def wait_quiet(limit=0.5):
+    """Waits until the 1-minute load average is below `limit` and no build or
+    browser process runs; returns the load average then."""
+    while True:
+        la = load1()
+        if la < limit and not foreign_tools(processes(), {os.getpid()}):
+            return la
+        time.sleep(5)
 
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
@@ -160,14 +207,31 @@ def run(tool, site, out):
     clean(tool, site)
     timefile = site.parent / f".{site.name}.time"
     cmd = ["/usr/bin/time", "-v", "-o", str(timefile), "taskset", "-c", CPUS] + NO_NETWORK + command(tool)
-    peak, done = [0], threading.Event()
+    peak, done, foreign, killed = [0], threading.Event(), set(), [False]
+    load_start = load1()
     start = time.monotonic()
     env = dict(os.environ, QUARTO_PYTHON=TOOLS["quarto_python"]) if tool == "quarto" else None
-    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    # With a limit, the build gets its own process group, so that it can be killed whole.
+    proc = subprocess.Popen(cmd, cwd=site, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                            start_new_session=bool(LIMIT_S))
 
     def sample():
         while not done.is_set():
-            peak[0] = max(peak[0], tree_rss(proc.pid))
+            procs = processes()
+            mine = tree(procs, proc.pid) | {os.getpid()}
+            peak[0] = max(peak[0], sum(procs[p][3] for p in mine if p in procs))
+            foreign.update(foreign_tools(procs, mine))
+            if LIMIT_S and not killed[0] and time.monotonic() - start > LIMIT_S:
+                killed[0] = True
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                for p in tree(procs, proc.pid):
+                    try:
+                        os.kill(p, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
             time.sleep(0.1)
     sampler = threading.Thread(target=sample)
     sampler.start()
@@ -187,6 +251,8 @@ def run(tool, site, out):
         "time_elapsed": field("Elapsed (wall clock) time (h:mm:ss or m:ss)"),
         "time_max_rss_kb": field("Maximum resident set size (kbytes)"),
         "peak_tree_rss_bytes": peak[0], "log_lines": len(log.splitlines()),
+        "load_start": load_start, "load_end": load1(), "foreign_processes": len(foreign),
+        "limit_s": LIMIT_S or None, "killed_at_limit": killed[0],
         "log": categorise(tool, log, stems),
     }
     deploy = site / ("_site" if tool == "quarto" else "_build/html")
@@ -197,7 +263,31 @@ def run(tool, site, out):
     # A log is kept beside the site for counting only; it is never printed.
     (site.parent / f"{site.name}.log").write_text(log, encoding="utf-8")
     print(f"{tool} exit={proc.returncode} wall={wall:.1f}s peak={peak[0] / 2**30:.2f}GiB "
-          f"missing={len(missing)} errors={result['log']['error']} warnings={result['log']['warning']}")
+          f"missing={len(missing)} errors={result['log']['error']} warnings={result['log']['warning']} "
+          f"load={load_start:.2f} foreign={len(foreign)}" + (" killed-at-limit" if killed[0] else ""))
+    return result
+
+
+def timed(label, outdir, *tool_sites):
+    """Three timed runs of each TOOL:SITE, interleaved (run 1 of each, then run 2
+    of each, and so on). Before each run, waits until the 1-minute load average is
+    below 0.5 and no other build or browser process runs; a run during which one
+    did is discarded, recorded, and run again."""
+    outdir = Path(outdir)
+    pairs = [ts.split(":", 1) for ts in tool_sites]
+    discarded = []
+    for i in (1, 2, 3):
+        for tool, site in pairs:
+            while True:
+                la = wait_quiet()
+                out = outdir / f"{label}-{tool}-{i}.json"
+                result = run(tool, site, out)
+                if result["foreign_processes"] == 0:
+                    break
+                discarded.append({"tool": tool, "run": i, "load_start": la,
+                                  "foreign_processes": result["foreign_processes"]})
+                print(f"discarded {tool} run {i}: other build or browser processes ran")
+    (outdir / f"{label}-discarded.json").write_text(json.dumps(discarded, indent=1) + "\n")
 
 
 def page_exists(tool, deploy, stem):
@@ -285,7 +375,7 @@ def logcount(tool, site, out):
 
 def main():
     cmd, *args = sys.argv[1:]
-    {"prepare": prepare, "run": run, "measure": measure, "reference": reference,
+    {"prepare": prepare, "run": run, "timed": timed, "measure": measure, "reference": reference,
      "mathjax": mathjax, "listing": listing, "logcount": logcount}[cmd](*args)
 
 

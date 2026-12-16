@@ -147,10 +147,10 @@ hash. The selectors, maths-error elements and waits are in `checker/selectors.js
 | | MyST (manual theme) | Quarto | Reference (nbconvert lab) |
 |---|---|---|---|
 | Content area | `article.qm-doc` | `main#quarto-document-content` | `main` |
-| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell` | `.jp-CodeCell` |
-| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
+| Code cell | `[data-name='outputs-container']`, input in the `.qm-code` before it | `div.cell`; outside one, `div.code-copy-outer-scaffold:has(> .cell-code)` with the output blocks directly after it (added after the first review of the results) | `.jp-CodeCell` |
+| Input / output block | `pre` / `.qm-output` | `div.sourceCode pre, pre.sourceCode, div.cell > pre.cell-code` (the last added after round 2 of the phase 1 review) / `.cell-output` | `.jp-InputArea-editor` / `.jp-OutputArea-output` |
 | Maths | `.katex` | `mjx-container` | `.MathJax_CHTML` (hidden: `.MathJax_Preview`, `.MJX_Assistive_MathML`) |
-| Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
+| Maths error | `span.text-myst-warning-text` except the placeholders for a cross-reference or citation not found and for an unexecuted inline expression (by their `title`), `pre:has(> .text-myst-error)`, `.katex-error` (the first narrowed after round 1 of the phase 1 review) | `mjx-container` holding `mjx-merror` or a red `mjx-mtext` | `.MathJax_CHTML` holding `.mjx-noError`, `.mjx-merror` or a red `.mjx-mtext` |
 | Renderer-added text left out | heading `#` permalinks, equation links, copy buttons, output buttons, title-block items other than the h1 | anchor.js links, copy buttons, title-block metadata and categories | `¶` anchors, `In`/`Out` prompts, collapsers |
 | Wait before reading | load, network idle, images, 500 ms | MathJax: until the count of `mjx-container` is unchanged for five checks 200 ms apart and MathJax has started (at most 30 s), then 500 ms | MathJax 2's queue (`MathJax.Hub.Queue`), then 500 ms |
 | Tool stylesheet (L3) | `/_assets/root-*.css` | `site_libs/bootstrap/bootstrap*.min.css` | inline styles |
@@ -220,16 +220,17 @@ option changes their URLs, so they cannot be self-hosted by configuration.
 
 ## Fixtures and known answers
 
-`node checker/fixtures/run-fixtures.js` writes 64 fixtures, tags each tool page with the
+`node checker/fixtures/run-fixtures.js` writes 65 fixtures, tags each tool page with the
 policy and each reference page with the reference page policy, runs the checker and
 compares every code with the known answer in `fixtures.js`, and for the fixtures that
-list them, the policy violations' directives and places. All 64 give their known
+list them, the policy violations' directives and places. All 65 give their known
 answers. They cover a clean page; every fault code and each condition its row lists;
 every case in the fixture table of section 3; a failed reference page; a raw cell; a
 failed build; an error that goes away once a template script is supplied, and one that
 does not; a page with no `<head>` start tag; blocked loads inside and outside the content area; an empty-source cell left
 out and shown; the manual theme's warning-coloured elements that are not maths
-errors; and code input Quarto cannot highlight. Most fixtures are hand-made pages with a selector set of their
+errors; code input Quarto cannot highlight; and code cells Quarto writes without their
+wrapper. Most fixtures are hand-made pages with a selector set of their
 own. The renderer-added text fixtures use the settled selector sets on markup modelled
 on the manual theme, Quarto and nbconvert. The maths fixtures use the plain control's
 maths as each renderer draws it at the versions above, scripts removed after the maths
@@ -396,15 +397,15 @@ on the legacy pages. Neither changes a tool's settings or a build.
   | Quarto, corpus A without 008, 098 and 104 | 0 / 0 / 0 | 0 / 144 / 22 |
   | Controls only, MyST and Quarto | 4 / 0 / 2 and 0 / 0 / 0 | the same |
 
-  The results branch had corrected part of this before (its commits `9f3ddf7` and
-  `73083ec`); the results give all five versions of the count. As first fixed
-  (`a950622`), a Quarto line counted only by the latest progress line, even where it
-  named a notebook, while a MyST line counts for the notebook it names. The confirming
-  review of these fixes found this in Quarto's favour: the warnings Quarto writes while
-  rendering the listing page each name one notebook (11 lines in corpus A, 12 without
-  008, 098 and 104) and counted for the build only, giving 10 and 11 notebooks with a
-  line in place of 20 and 22. `df747bb` corrected it; Quarto's corpus B count (0 / 90
-  / 3), MyST's and the controls' do not change.
+  The results branch had corrected part of this before (its commits `9f3ddf7`, counted
+  as in `9625018`, and `73083ec`); the results give all five versions of the count. As
+  first fixed (`a950622`), a Quarto line counted only by the latest progress line, even
+  where it named a notebook, while a MyST line counts for the notebook it names. The
+  confirming review of these fixes found this in Quarto's favour: the warnings Quarto
+  writes while rendering the listing page each name one notebook (11 lines in corpus A,
+  12 without 008, 098 and 104) and counted for the build only, giving 10 and 11
+  notebooks with a line in place of 20 and 22. `df747bb` corrected it; Quarto's corpus B
+  count (0 / 90 / 3), MyST's and the controls' do not change.
 - **F2, Quarto's code input.** For a kernelspec language Pandoc cannot highlight (such
   as `python3`, `python2` or `imatlab`), Quarto writes a cell's input as `<pre
   class="LANGUAGE cell-code"><code>` directly in `div.cell`, with no `sourceCode` class,
@@ -420,6 +421,19 @@ on the legacy pages. Neither changes a tool's settings or a build.
 - **Quarto's Sass cache** persists between runs, as recorded under the timing method.
 - **No kernel installed:** the `python3` kernelspec and ipykernel are removed from
   Quarto's own environment, as recorded under the versions.
+
+**The first review of the results** found one more checker fault, fixed on the results
+branch on 14 December 2026, after every build. It changes no tool's settings or build.
+
+- **Quarto cells without their wrapper.** On 041 and 048 Quarto wrote the code cells
+  without `div.cell`: each input in its `div.code-copy-outer-scaffold`, its output
+  blocks directly after it as siblings. The cell selector found no cells there, so they
+  could not pair (B2), against Quarto. The checker now also takes such an input outside
+  any cell, with the output blocks that follow it (`looseCell`, set for Quarto only);
+  fixture 65 models it (no fault with the change, B2 1 without). By script, no other
+  notebook page of the Quarto build without 008, 098 and 104 has such input. Before and
+  after: Quarto's B2 2 / 2 to 0 / 0, D1 27 / 90 to 27 / 104 and L4 9 / 40 to 9 / 35,
+  all on those two pages; no other count changes on any page of either tool.
 
 Known issues the review raised, left as they are and reported with the results:
 `classify.py` places a violation by its element and signature and does not use the

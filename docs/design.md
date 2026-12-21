@@ -13,7 +13,7 @@ QuantEcon Notes is a public gallery where anyone, from a high-school student to 
 researcher, can share a Jupyter notebook on economics and discuss it with others.
 
 The first version (`QuantEcon/Bookshelf`, 2017–2019) was a web application with a
-database and a server. It was switched off on 11 February 2025. About 106 notebooks
+database and a server. It was switched off on 11 February 2025. Its 112 notebook files
 survive in `QuantEcon/notebook-gallery`, and `notes.quantecon.org` redirects there.
 
 The rebuild has three aims:
@@ -34,7 +34,7 @@ some mechanics (a schema-checked metadata file, AI disclosure) and nothing else.
 ### The main risk
 
 The main risk is that few people contribute, not that hosting costs too much. The first
-site gathered roughly 106 notebooks in six years, and `notebook-gallery` has invited
+site left 112 notebook files after six years, and `notebook-gallery` has invited
 pull requests since February 2025 with almost no response. The design answers this in
 four ways: an upload form that needs no git, a named person who publishes and curates,
 notification so that authors and readers actually meet, and a small first release so
@@ -267,7 +267,7 @@ public, and no service is added. No decline notice is sent: the submitter has to
 
 ### 6.1 Renderer
 
-The renderer is chosen by a bake-off on all 106 legacy notebooks, between MyST with a
+The renderer is chosen by a bake-off on all 112 legacy notebooks, between MyST with a
 thin theme and Quarto, against criteria written before the test:
 
 - how many notebooks render without maths, output or layout faults;
